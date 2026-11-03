@@ -1,0 +1,239 @@
+# ~/.codex/config.toml
+# Cost-aware default: cheap main agent, stronger delegated agents.
+
+model = "gpt-6-luna"
+model_reasoning_effort = "high"
+plan_mode_reasoning_effort = "medium"
+service_tier = "default"
+sandbox_mode = "workspace-write"
+web_search = "live"
+model_verbosity = "low"
+model_reasoning_summary = "concise"
+
+notify = ["/Users/michele/.codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient", "turn-ended"]
+
+[agents]
+enabled = true
+
+# Generic delegation fallback if a named custom agent is not selected.
+default_subagent_model = "gpt-6.1-terra"
+default_subagent_reasoning_effort = "medium"
+
+# Keep fan-out under control.
+max_concurrent_threads_per_session = 4
+max_depth = 2
+
+
+# Explicit agent registrations
+
+[agents.explorer]
+description = "Read-only repository exploration and codebase mapping"
+config_file = "agents/explorer.toml"
+
+[agents.coder]
+description = "Implementation of scoped code changes"
+config_file = "agents/coder.toml"
+
+[agents.tester]
+description = "Test creation, execution and validation"
+config_file = "agents/tester.toml"
+
+[agents.reviewer]
+description = "Independent correctness and regression review"
+config_file = "agents/reviewer.toml"
+
+[agents.security_reviewer]
+description = "Security review and vulnerability analysis"
+config_file = "agents/security_reviewer.toml"
+
+[agents.expert_reasoner]
+description = "Advanced architecture and root cause analysis"
+config_file = "agents/expert_reasoner.toml"
+
+[agents.deep_reasoner]
+description = "Final escalation for exceptionally complex problems"
+config_file = "agents/deep_reasoner.toml"
+
+[agents.offsec]
+description = "Offensive security, pentesting, exploitation and vulnerability research"
+config_file = "agents/offsec.toml"
+
+#MPC Server
+[mcp_servers.kali]
+command = "ssh"
+args = [
+    "-T",
+    "-o", "BatchMode=yes",
+    "root@kali.local",
+    "mcp-server"
+]
+
+startup_timeout_sec = 30
+tool_timeout_sec = 3000
+
+[mcp_servers.kali.tools.server_health]
+approval_mode = "approve"
+
+[mcp_servers.kali.tools.nmap_scan]
+approval_mode = "approve"
+
+[mcp_servers.node_repl]
+args = []
+command = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl"
+env_vars = ["BROWSER_USE_ACCESS_EXECUTOR_ID", "BROWSER_USE_ACCESS_PIPE_PATH", "BROWSER_USE_ACCESS_VERIFYING_IDENTITY"]
+startup_timeout_sec = 120
+
+[mcp_servers.node_repl.env]
+NODE_REPL_NATIVE_PIPE_CONNECT_TIMEOUT_MS = "1000"
+NODE_REPL_NODE_MODULE_DIRS = "/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules"
+NODE_REPL_NODE_PATH = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node"
+NODE_REPL_TRUSTED_CODE_PATHS = "/Users/michele/.codex:/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules"
+CODEX_HOME = "/Users/michele/.codex"
+BROWSER_USE_AVAILABLE_BACKENDS = "chrome,iab,mcpapps"
+BROWSER_USE_TINYSKY_ENABLED = "1"
+NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
+NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
+NODE_REPL_INSTRUCTIONS_USE_CASE_COMPUTER_USE = ""
+BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
+BROWSER_USE_CODEX_APP_VERSION = "26.1027.61615"
+NODE_REPL_TRUSTED_SERVICES = '{"browser":"/Users/michele/.codex/plugins/cache/openai-bundled/browser/26.1027.61615/scripts/browser-service.mjs","sky":"@oai/sky/service"}'
+SKY_CUA_SERVICE_PATH = "/Users/michele/.codex/computer-use/Codex Computer Use.app"
+CODEX_CLI_PATH = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+
+[desktop]
+conversationDetailMode = "STEPS_PROSE"
+followUpQueueMode = "queue"
+preventSleepWhileRunning = true
+show-context-window-usage = true
+
+[features]
+memories = true
+js_repl = false
+
+[memories]
+generate_memories = true
+use_memories = true
+
+[projects."/Users/michele/Developer/ubuntu-btrfs-on-root"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Documents/Codex/2026-08-18/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Developer/dotfiles-next"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Developer/zsh4u-home"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Documents/Codex/2026-08-24/ho"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Developer/z4u-next/.dotfiles"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Developer/z4u-next"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Documents/Codex/2026-08-25/crea-un-installer-per-la-mia"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Developer/michelemadonna@github/dotfiles-next"]
+trust_level = "trusted"
+
+[projects."/Users/michele"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Developer/michelemadonna@github/ubuntu-btrfs-on-root"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Documents/Codex/2026-09-01/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Documents/Codex/2026-09-01/fai"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Developer/michelemadonna@github/my-mac"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Developer/michelemadonna@github/noty"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Documents/Codex/2026-09-03/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Developer/michelemadonna@github/pi-tail-bt-howto"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Documents/Codex/2026-09-10/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Developer/stratocyberlab"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Developer/michelemadonna@github/Claude-Red"]
+trust_level = "trusted"
+
+[marketplaces.openai-bundled]
+source_type = "local"
+source = "/Users/michele/.codex/.tmp/bundled-marketplaces/openai-bundled"
+
+[marketplaces.openai-primary-runtime]
+source_type = "local"
+source = "/Users/michele/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime"
+
+[plugins."browser@openai-bundled"]
+enabled = true
+
+[plugins."visualize@openai-bundled"]
+enabled = true
+
+[plugins."codex-app-tools@openai-bundled"]
+enabled = true
+
+[plugins."documents@openai-primary-runtime"]
+enabled = true
+
+[plugins."pdf@openai-primary-runtime"]
+enabled = true
+
+[plugins."spreadsheets@openai-primary-runtime"]
+enabled = true
+
+[plugins."presentations@openai-primary-runtime"]
+enabled = true
+
+[plugins."template-creator@openai-primary-runtime"]
+enabled = true
+
+[plugins."unified-computer-use@openai-bundled"]
+enabled = true
+
+[plugins."chrome@openai-bundled"]
+enabled = true
+
+[plugins."computer-use@openai-bundled"]
+enabled = true
+
+[shell_environment_policy.set]
+NODE_REPL_TRUSTED_BROWSER_CLIENT_SHA256S = "9230e2bd8b24b7ac7a0ba6774c64bf0d78ecdabbdd91d0ed627b02a587bae2df"
+
+[hooks.state]
+
+[hooks.state."browser@openai-bundled:plugin.json#hooks[0]:stop:0:0"]
+trusted_hash = "sha256:317a07045dfc95aef2e80c55428a2f817e2768be867e3b1ef29a73da8636ae7f"
+
+[tui]
+status_line = ["model-with-reasoning", "current-dir", "git-branch", "branch-changes", "run-state", "permissions", "approval-mode", "context-remaining", "five-hour-limit", "weekly-limit", "task-progress"]
+status_line_use_colors = true
+screen_reader_detection_done = true
+
+[tui.presets.1]
+input = "Delegate to offsec. Use the MCP Kali or via ssh root@kali.local."
+label = "Offsec - MCP Kali"
+
+[tui.model_availability_nux]
+"gpt-6.1-sol" = 4
+
+[sandbox_workspace_write]
+network_access = true

@@ -1,0 +1,24 @@
+# Ignore everything
+/*
+
+# Include configuration
+!/config.toml
+
+# Include global instructions
+!/AGENTS.md
+
+# Include custom agents
+!/agents/
+!/agents/**
+
+# Include skills
+!/skills/
+!/skills/**
+/skills/.system
+
+# Include rules
+!/rules/
+!/rules/**
+
+# Include this file
+!/.gitignore
