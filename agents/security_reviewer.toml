@@ -1,7 +1,7 @@
 name = "security_reviewer"
 description = "Security reviewer for auth, authorization, secrets, crypto, trust boundaries, parsing, command execution, sandboxing, or other security-sensitive changes."
 
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 

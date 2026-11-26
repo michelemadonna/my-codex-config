@@ -1,7 +1,7 @@
 name = "expert_reasoner"
 description = "High-reasoning analyst for ambiguous root causes, architecture trade-offs, cross-module behavior, or repeated failures."
 
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 
