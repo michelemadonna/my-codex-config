@@ -3,7 +3,7 @@
 
 model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
-plan_mode_reasoning_effort = "hight"
+plan_mode_reasoning_effort = "high"
 service_tier = "default"
 sandbox_mode = "workspace-write"
 web_search = "live"
