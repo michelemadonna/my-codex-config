@@ -1,9 +1,9 @@
 # ~/.codex/config.toml
 # Cost-aware default: cheap main agent, stronger delegated agents.
 
-model = "gpt-6-luna"
-model_reasoning_effort = "high"
-plan_mode_reasoning_effort = "medium"
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+plan_mode_reasoning_effort = "hight"
 service_tier = "default"
 sandbox_mode = "workspace-write"
 web_search = "live"
@@ -27,35 +27,19 @@ max_depth = 2
 # Explicit agent registrations
 
 [agents.explorer]
-description = "Read-only repository exploration and codebase mapping"
+description = "Read-only repository discovery, dependency mapping, and attack-surface recon."
 config_file = "agents/explorer.toml"
 
-[agents.coder]
-description = "Implementation of scoped code changes"
-config_file = "agents/coder.toml"
-
-[agents.tester]
-description = "Test creation, execution and validation"
-config_file = "agents/tester.toml"
-
 [agents.reviewer]
-description = "Independent correctness and regression review"
+description = "Read-only code quality, regression, and defensive AppSec review on diffs."
 config_file = "agents/reviewer.toml"
 
-[agents.security_reviewer]
-description = "Security review and vulnerability analysis"
-config_file = "agents/security_reviewer.toml"
-
-[agents.expert_reasoner]
-description = "Advanced architecture and root cause analysis"
-config_file = "agents/expert_reasoner.toml"
-
-[agents.deep_reasoner]
-description = "Final escalation for exceptionally complex problems"
-config_file = "agents/deep_reasoner.toml"
+[agents.reasoner]
+description = "Deep root-cause diagnosis and architectural trade-offs after stalled debugging."
+config_file = "agents/reasoner.toml"
 
 [agents.offsec]
-description = "Offensive security, pentesting, exploitation and vulnerability research"
+description = "Authorized penetration testing, active exploitation, PoC scripting, and attack-path chaining."
 config_file = "agents/offsec.toml"
 
 #MPC Server
@@ -80,7 +64,7 @@ approval_mode = "approve"
 [mcp_servers.node_repl]
 args = []
 command = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl"
-env_vars = ["BROWSER_USE_ACCESS_EXECUTOR_ID", "BROWSER_USE_ACCESS_PIPE_PATH", "BROWSER_USE_ACCESS_VERIFYING_IDENTITY"]
+env_vars = ["BROWSER_USE_ACCESS_EXECUTOR_ID", "BROWSER_USE_ACCESS_PIPE_PATH", "BROWSER_USE_ACCESS_VERIFYING_IDENTITY", "CODEX_APP_RUNTIME_CLI_PATH"]
 startup_timeout_sec = 120
 
 [mcp_servers.node_repl.env]
@@ -95,8 +79,8 @@ NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
 NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
 NODE_REPL_INSTRUCTIONS_USE_CASE_COMPUTER_USE = ""
 BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
-BROWSER_USE_CODEX_APP_VERSION = "26.1117.41037"
-NODE_REPL_TRUSTED_SERVICES = '{"browser":"/Users/michele/.codex/plugins/cache/openai-bundled/browser/26.1117.41037/scripts/browser-service.mjs","sky":"@oai/sky/service"}'
+BROWSER_USE_CODEX_APP_VERSION = "26.1120.41243"
+NODE_REPL_TRUSTED_SERVICES = '{"browser":"/Users/michele/.codex/plugins/cache/openai-bundled/browser/26.1120.41243/scripts/browser-service.mjs","sky":"@oai/sky/service"}'
 SKY_CUA_SERVICE_PATH = "/Users/michele/.codex/computer-use/Codex Computer Use.app"
 CODEX_CLI_PATH = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
 NODE_REPL_LAZY_TRUSTED_WORKER = "0"
@@ -111,6 +95,7 @@ migratedFollowUpQueueToSteer = true
 [features]
 memories = true
 js_repl = false
+multi_agent = true
 
 [memories]
 generate_memories = true
@@ -186,6 +171,9 @@ trust_level = "trusted"
 trust_level = "trusted"
 
 [projects."/Users/michele/Developer/michelemadonna@github/lig"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Developer/michelemadonna@github/dotfiles-antidote/.dotfiles"]
 trust_level = "trusted"
 
 [marketplaces.openai-bundled]
