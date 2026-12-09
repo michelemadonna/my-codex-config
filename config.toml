@@ -1,8 +1,8 @@
 # ~/.codex/config.toml
 # Cost-aware default: cheap main agent, stronger delegated agents.
 
-model = "gpt-6.2-sol"
-model_reasoning_effort = "medium"
+model = "gpt-6.1-terra"
+model_reasoning_effort = "high"
 plan_mode_reasoning_effort = "high"
 
 model_verbosity = "low"
@@ -21,20 +21,20 @@ notify = ["/Users/michele/.codex/computer-use/Codex Computer Use.app/Contents/Sh
 [agents]
 enabled = true
 max_concurrent_threads_per_session = 2
-default_subagent_model = "gpt-6.1-terra"
-default_subagent_reasoning_effort = "low"
+default_subagent_model = "gpt-6-luna"
+default_subagent_reasoning_effort = "medium"
 max_depth = 1
 
 [agents.explorer]
-description = "Bounded, context-efficient repository discovery."
+description = "Targeted repository discovery."
 config_file = "agents/explorer.toml"
 
 [agents.reviewer]
-description = "Independent review of significant or high-risk changes."
+description = "Independent review of significant changes."
 config_file = "agents/reviewer.toml"
 
 [agents.reasoner]
-description = "Complex diagnosis and architectural reasoning."
+description = "Difficult diagnosis and architectural decisions."
 config_file = "agents/reasoner.toml"
 
 [agents.offsec]
@@ -42,7 +42,7 @@ description = "Specialized authorized security assessments."
 config_file = "agents/offsec.toml"
 
 [agents.executor]
-description = "Cost-efficient implementation agent for bounded coding tasks."
+description = "Bounded implementation and targeted verification."
 config_file = "agents/executor.toml"
 
 #MPC Server
@@ -98,6 +98,7 @@ agent-usage-reset-enabled = true
 migratedFollowUpQueueToSteer = true
 
 [features]
+code_mode = false
 memories = true
 js_repl = false
 multi_agent = true
@@ -181,6 +182,9 @@ trust_level = "trusted"
 [projects."/Users/michele/Developer/michelemadonna@github/dotfiles-antidote/.dotfiles"]
 trust_level = "trusted"
 
+[projects."/Users/michele/.codex"]
+trust_level = "trusted"
+
 [marketplaces.openai-bundled]
 source_type = "local"
 source = "/Users/michele/.codex/.tmp/bundled-marketplaces/openai-bundled"
@@ -244,3 +248,31 @@ label = "Offsec - MCP Kali"
 
 [sandbox_workspace_write]
 network_access = true
+
+[agents.advanced_executor]
+config_file = "agents/advanced_executor.toml"
+description = "Complex implementation and recovery after failed verification."
+
+[agents.deep_reasoner]
+config_file = "agents/deep_reasoner.toml"
+description = "Exceptional unresolved or high-risk engineering decisions."
+
+[mcp_servers.context-mode]
+env = { CONTEXT_MODE_DATA_DIR = "/Users/michele/.codex/harness/runtime/context-mode" }
+args = ["/Users/michele/.codex/harness/runtime/npm/node_modules/context-mode/cli.mjs", "server", "--agent", "codex"]
+command = "/usr/local/Cellar/node/26.8.1/bin/node"
+
+[mcp_servers.serena]
+env = { SERENA_HOME = "/Users/michele/.codex/harness/runtime/serena", UV_CACHE_DIR = "/Users/michele/.codex/harness/runtime/uv-cache", UV_TOOL_DIR = "/Users/michele/.codex/harness/runtime/uv-tools", UV_PYTHON_INSTALL_DIR = "/Users/michele/.codex/harness/runtime/python" }
+args = ["start-mcp-server", "--context=codex", "--project-from-cwd", "--enable-web-dashboard=false"]
+command = "/Users/michele/.codex/harness/runtime/bin/serena"
+
+[mcp_servers.codegraph]
+env = { CODEGRAPH_NO_DAEMON = "1" }
+args = ["/Users/michele/.codex/harness/runtime/npm/node_modules/@colbymchenry/codegraph/npm-shim.js", "serve", "--mcp", "--no-watch", "--no-telemetry"]
+command = "/usr/local/Cellar/node/26.8.1/bin/node"
+
+[mcp_servers.basic-memory]
+env = { BASIC_MEMORY_CONFIG_DIR = "/Users/michele/.local/share/ai-memory/.state", BASIC_MEMORY_CLOUD_MODE = "false" }
+args = ["mcp"]
+command = "/Users/michele/.codex/harness/runtime/bin/basic-memory"

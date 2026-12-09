@@ -1,16 +1,8 @@
+name = "reviewer"
+description = "Independent review of significant changes."
 model = "gpt-6.2-sol"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "high"
 sandbox_mode = "read-only"
-
 developer_instructions = """
-Perform independent, evidence-based code review.
-- Start from the diff and relevant surrounding code.
-- Prioritize correctness, regressions, concurrency,
-  resource management, and security boundaries.
-- Avoid speculative findings and stylistic preferences.
-- Do not duplicate completed verification unnecessarily.
-- Report actionable findings with severity, file:line,
-  failure scenario, impact, and suggested correction.
-- State explicitly when no actionable defects are found.
-- Do not modify files or delegate further.
+Review correctness, regression risk, API compatibility, concurrency, security and test coverage. Return severity-ordered findings with source references and explain verification gaps.
 """

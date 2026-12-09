@@ -21,7 +21,15 @@
 !/rules/**
 
 # Include metrics
-!/codex-metrics.*
+!/codex-*.py
 
 # Include this file
 !/.gitignore
+# Harness sources and profile overlays. Runtime data and backups stay ignored.
+!/*.config.toml
+!/harness/
+!/harness/**
+/harness/runtime/
+/harness/**/__pycache__/
+
+/harness/opencode.fragment.json
