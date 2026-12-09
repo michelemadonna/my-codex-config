@@ -101,7 +101,6 @@ migratedFollowUpQueueToSteer = true
 code_mode = false
 memories = true
 js_repl = false
-multi_agent = false
 multi_agent_v2 = true
 
 [memories]

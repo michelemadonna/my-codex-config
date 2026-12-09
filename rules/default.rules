@@ -39,3 +39,5 @@ prefix_rule(pattern=["/bin/zsh", "-lc", "fzf_bin=$(command -v fzf) && printf 'x\
 prefix_rule(pattern=["docker", "image", "ls"], decision="allow")
 prefix_rule(pattern=["docker", "compose", "build"], decision="allow")
 prefix_rule(pattern=["rtk"], decision="allow")
+prefix_rule(pattern=["cargo", "run", "--offline", "--manifest-path", "tests/windows/Cargo.toml", "--", "target/release/lig", "bash"], decision="allow")
+prefix_rule(pattern=["cargo", "run", "--offline", "--manifest-path", "tests/windows/Cargo.toml", "--", "/Users/michele/.local/bin/lig", "bash"], decision="allow")
