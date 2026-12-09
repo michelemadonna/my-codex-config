@@ -84,6 +84,92 @@ Native search comes first for simple reads. Serena suits language-aware navigati
 
 RTK has no rewrite hook. Context Mode uses the standalone MCP route because the native plugin bundles automatic interception and separate trust configuration. Any existing unrelated Codex hooks remain in place. The upstream Context Mode doctor expects its full hook integration and can report missing hooks in this configuration. The harness doctor tests MCP initialization and tool discovery directly. Native Codex memory settings were preserved. Basic Memory is the shared source of truth for durable project knowledge.
 
+## Set up and use the tools in a project
+
+Install the harness once as described above, then open a fresh Codex session in the repository. The MCP servers and skills are registered for the user; you do not need to install or register them again in each repository. Replace the example paths and names below with your own. The managed command launchers are in `~/.local/bin`; ensure that directory is on `PATH` and use those launchers so they select the harness configuration.
+
+```sh
+cd /path/to/repository
+ai-harness-doctor --repo "$PWD"
+codex
+```
+
+The doctor checks server initialization and discovery; it does not prove that a particular language server or project query works. An absent CodeGraph index is reported as skipped until it is initialized below.
+
+### Serena: definitions and references
+
+Start Codex from the repository root. Serena normally picks up the working directory; in a desktop session, or if the wrong project is active, ask it to activate the repository by absolute path. No CodeGraph index is required. Serena may create project configuration and may need a language server and its runtime for the language in question. Check the language server status if a lookup fails; see troubleshooting below.
+
+Example prompt:
+
+> Activate `/path/to/repository` in Serena. Find the definition of `function_name` and its references, and report the file paths and lines. Verify a representative reference against the source.
+
+Onboarding and Serena's own project memories are optional; activation and symbol lookup can be used without creating them. The harness uses Basic Memory for shared durable knowledge.
+
+### CodeGraph: call paths and impact
+
+Initialize an index once per selected repository and keep it out of Git. The local-only option keeps the index private to this checkout:
+
+```sh
+cd /path/to/repository
+codegraph init --local-only
+codegraph status
+git check-ignore .codegraph/.gitignore
+
+# After source changes, before relying on the graph:
+codegraph sync
+codegraph status
+codegraph callers function_name
+codegraph callees function_name
+codegraph impact function_name
+```
+
+Alternatively, follow the existing project policy for ignoring `.codegraph/`, for example with `.git/info/exclude`. The configured MCP server has its watcher disabled, so sync after changes. Check important edges against the source: the graph is an aid, not proof of runtime behavior.
+
+Example prompt:
+
+> Use CodeGraph for `/path/to/repository` to trace callers of `function_name` and identify potentially affected code. Check the index is current and verify the important edges in the source.
+
+### Basic Memory: shared project notes
+
+The installer creates `global`, `lig`, and `dotfiles-nomad`. For another project, register a separate Markdown directory once, using a unique project name:
+
+```sh
+basic-memory project list --local
+mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/ai-memory/projects/my-project"
+basic-memory project add my-project "${XDG_DATA_HOME:-$HOME/.local/share}/ai-memory/projects/my-project" --local
+basic-memory project list --local
+```
+
+Use the harness `basic-memory` launcher to access the same local configuration as the MCP server. Restart a session if it does not see a newly registered project. Specify the memory project explicitly when searching or writing; it is separate from the source checkout. Keep secrets out of notes and check potentially stale findings against the repository. Use a single writer when sharing the store across clients.
+
+Example prompt:
+
+> Search Basic Memory project `my-project` for decisions about authentication, then check relevant claims against this repository. Cite the source files and do not write a new note.
+
+To test a write, explicitly ask for a temporary note in `my-project`, read it back in a fresh session, and ask for its removal after verification.
+
+### Context Mode and RTK: reduce verbose output
+
+Neither requires per-project initialization. Context Mode can index a specific large local log and search it by a distinct source label. RTK is an explicit command prefix; it does not automatically intercept commands. Keep the original log or command output for exact diagnostics, and avoid using reduced output for interactive terminal checks or structured data that must remain intact.
+
+```sh
+rtk git status
+rtk gain --format json
+```
+
+Example prompts:
+
+> Use Context Mode to index `/path/to/build.log` as `my-project-build`, search for the first compiler error and its context, and report the exact diagnostic from the original log.
+
+> Run `rtk git status` in this repository and summarize the changes. Preserve any existing edits.
+
+### Skills and a quick end-to-end check
+
+The shared skills are available after installation; call them explicitly when useful. For example, ask `$code-intelligence` to trace a call path, `$context-management` to investigate a large log, or `$memory-management` to search the project's notes. `$verification-before-completion` is available for an explicit verification pass. Skills guide the assistant; they do not themselves initialize a CodeGraph index or register a Basic Memory project.
+
+For a quick check, choose a real symbol in the repository and run the Serena and CodeGraph prompts above. Confirm the returned paths and references in the source. Use `ai-harness-doctor --repo "$PWD"` for configuration diagnostics; `python3 harness/smoke.py --tinygrad /path/to/tinygrad`, run from the harness checkout, performs the separate functional checks described in [VALIDATION.md](VALIDATION.md). These examples do not establish that every language or client integration has been tested.
+
 ## Shared memory and skills
 
 Projects live under `${XDG_DATA_HOME:-~/.local/share}/ai-memory/`.

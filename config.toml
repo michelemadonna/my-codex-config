@@ -101,7 +101,8 @@ migratedFollowUpQueueToSteer = true
 code_mode = false
 memories = true
 js_repl = false
-multi_agent = true
+multi_agent = false
+multi_agent_v2 = true
 
 [memories]
 generate_memories = true
@@ -262,10 +263,22 @@ env = { CONTEXT_MODE_DATA_DIR = "/Users/michele/.codex/harness/runtime/context-m
 args = ["/Users/michele/.codex/harness/runtime/npm/node_modules/context-mode/cli.mjs", "server", "--agent", "codex"]
 command = "/usr/local/Cellar/node/26.8.1/bin/node"
 
+[mcp_servers.context-mode.tools.ctx_execute]
+approval_mode = "approve"
+
+[mcp_servers.context-mode.tools.ctx_doctor]
+approval_mode = "approve"
+
+[mcp_servers.context-mode.tools.ctx_index]
+approval_mode = "approve"
+
 [mcp_servers.serena]
 env = { SERENA_HOME = "/Users/michele/.codex/harness/runtime/serena", UV_CACHE_DIR = "/Users/michele/.codex/harness/runtime/uv-cache", UV_TOOL_DIR = "/Users/michele/.codex/harness/runtime/uv-tools", UV_PYTHON_INSTALL_DIR = "/Users/michele/.codex/harness/runtime/python" }
 args = ["start-mcp-server", "--context=codex", "--project-from-cwd", "--enable-web-dashboard=false"]
 command = "/Users/michele/.codex/harness/runtime/bin/serena"
+
+[mcp_servers.serena.tools.serena_repl]
+approval_mode = "approve"
 
 [mcp_servers.codegraph]
 env = { CODEGRAPH_NO_DAEMON = "1" }
@@ -276,3 +289,6 @@ command = "/usr/local/Cellar/node/26.8.1/bin/node"
 env = { BASIC_MEMORY_CONFIG_DIR = "/Users/michele/.local/share/ai-memory/.state", BASIC_MEMORY_CLOUD_MODE = "false" }
 args = ["mcp"]
 command = "/Users/michele/.codex/harness/runtime/bin/basic-memory"
+
+[mcp_servers.basic-memory.tools.bm_write]
+approval_mode = "approve"
