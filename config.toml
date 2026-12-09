@@ -2,7 +2,7 @@
 # Cost-aware default: cheap main agent, stronger delegated agents.
 
 model = "gpt-6.1-terra"
-model_reasoning_effort = "high"
+model_reasoning_effort = "medium"
 plan_mode_reasoning_effort = "high"
 
 model_verbosity = "low"
@@ -238,6 +238,7 @@ trusted_hash = "sha256:317a07045dfc95aef2e80c55428a2f817e2768be867e3b1ef29a73da8
 status_line = ["model-with-reasoning", "current-dir", "git-branch", "branch-changes", "run-state", "permissions", "approval-mode", "context-remaining", "five-hour-limit", "weekly-limit", "task-progress"]
 status_line_use_colors = true
 screen_reader_detection_done = true
+terminal_title = ["activity", "thread-name", "project-name", "current-dir", "run-state", "git-branch", "weekly-limit", "model-with-reasoning", "task-progress"]
 
 [tui.presets.1]
 input = "Delegate to offsec. Use the MCP Kali or via ssh root@kali.local."
