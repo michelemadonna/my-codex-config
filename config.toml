@@ -1,49 +1,48 @@
 # ~/.codex/config.toml
 # Cost-aware default: cheap main agent, stronger delegated agents.
 
-model = "gpt-6.2-sol"
+model = "gpt-6-luna"
 model_reasoning_effort = "medium"
 plan_mode_reasoning_effort = "high"
-service_tier = "default"
-sandbox_mode = "workspace-write"
-web_search = "live"
+
 model_verbosity = "low"
 model_reasoning_summary = "concise"
+service_tier = "default"
+
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+web_search = "cached"
+#web_search = "live"
+#service_tier = "default"
+
 
 notify = ["/Users/michele/.codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient", "turn-ended"]
 
 [agents]
 enabled = true
-
-# Generic delegation fallback if a named custom agent is not selected.
+max_concurrent_threads_per_session = 2
 default_subagent_model = "gpt-6.1-terra"
-default_subagent_reasoning_effort = "medium"
-
-# Keep fan-out under control.
-max_concurrent_threads_per_session = 4
-max_depth = 2
-
-
-# Explicit agent registrations
+default_subagent_reasoning_effort = "low"
 
 [agents.explorer]
-description = "Read-only repository discovery, dependency mapping, and attack-surface recon."
+description = "Bounded, context-efficient repository discovery."
 config_file = "agents/explorer.toml"
 
 [agents.reviewer]
-description = "Read-only code quality, regression, and defensive AppSec review on diffs."
+description = "Independent review of significant or high-risk changes."
 config_file = "agents/reviewer.toml"
 
 [agents.reasoner]
-description = "Deep root-cause diagnosis and architectural trade-offs after stalled debugging."
+description = "Complex diagnosis and architectural reasoning."
 config_file = "agents/reasoner.toml"
 
 [agents.offsec]
-description = "Authorized penetration testing, active exploitation, PoC scripting, and attack-path chaining."
+description = "Specialized authorized security assessments."
 config_file = "agents/offsec.toml"
 
 #MPC Server
 [mcp_servers.kali]
+enabled = false
 command = "ssh"
 args = [
     "-T",
@@ -51,6 +50,7 @@ args = [
     "root@kali.local",
     "mcp-server"
 ]
+
 
 startup_timeout_sec = 30
 tool_timeout_sec = 3000
@@ -79,8 +79,8 @@ NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
 NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
 NODE_REPL_INSTRUCTIONS_USE_CASE_COMPUTER_USE = ""
 BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
-BROWSER_USE_CODEX_APP_VERSION = "26.1120.41243"
-NODE_REPL_TRUSTED_SERVICES = '{"browser":"/Users/michele/.codex/plugins/cache/openai-bundled/browser/26.1120.41243/scripts/browser-service.mjs","sky":"@oai/sky/service"}'
+BROWSER_USE_CODEX_APP_VERSION = "26.1201.41126"
+NODE_REPL_TRUSTED_SERVICES = '{"browser":"/Users/michele/.codex/plugins/cache/openai-bundled/browser/26.1201.41126/scripts/browser-service.mjs","sky":"@oai/sky/service"}'
 SKY_CUA_SERVICE_PATH = "/Users/michele/.codex/computer-use/Codex Computer Use.app"
 CODEX_CLI_PATH = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
 NODE_REPL_LAZY_TRUSTED_WORKER = "0"

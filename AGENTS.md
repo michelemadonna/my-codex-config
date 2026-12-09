@@ -1,45 +1,98 @@
-# Global Agent Policy
 
-## Core Execution Loop (Plan -> Implement -> Test -> Review)
-Every non-trivial task must follow this strict four-phase loop:
-1. **Plan:** Before editing files, outline affected files, edge cases, and verification commands. For tasks touching >3 files or complex architecture, map the repo first via `explorer`.
-2. **Implement:** Execute minimal, atomic edits directly in `main`. Keep diffs scoped strictly to the task.
-3. **Test (Tight Loop):** Immediately run targeted single-file tests, type-checks, and linters after each logical change—never wait until the end and never run full test suites unless requested.
-4. **Review:** Before finishing any multi-file, security-sensitive, or public-API change, run an independent read-only audit via `reviewer`.
+# Global Agent Instructions
 
-## Stack-Specific Verification Commands
-Run the fastest targeted check matching the modified files:
-- **Rust:** `cargo check` and `cargo test <test_name>` (run `cargo clippy -- -D warnings` before completion).
-- **Java:** `mvn test -Dtest=<ClassName>` or `./gradlew test --tests <ClassName>`.
-- **Python:** `pytest <path/to/test.py> -q` and `ruff check <path>`.
-- **Node / TS / Frontend (React, Vue, Angular):** `npx vitest run <path>` (or `npm test -- <path>`) and `npx tsc --noEmit`.
-- **Shell (Bash / Zsh / PowerShell):**
-  - **Bash:** `shellcheck <script.sh>` and `bash -n <script.sh>`
-  - **Zsh:** `zsh -n <script.zsh>` (and `shellcheck -s bash <script.zsh>` for POSIX-compatible subsets)
-  - **PowerShell:** `pwsh -NoProfile -Command "Invoke-ScriptAnalyzer -Path <script.ps1>"` (or syntax check via `[System.Management.Automation.Language.Parser]::ParseFile('<script.ps1>', [ref]$null, [ref]$errors)`)
+## Execution
 
-## Subagents & Strict Output Budget
-Delegate **only** when a hard trigger applies. Every subagent must return **only** a structured brief (max 150–200 words) with exact `file:line` references and actionable findings—never dump raw logs or entire files.
+- Optimize correctness, total token usage, and latency.
+- Prefer direct execution for simple or localized tasks.
+- Plan proportionally to complexity.
+- Make minimal, scoped changes and preserve unrelated edits.
+- Batch related changes before expensive verification.
+- Avoid redundant tool calls, repeated analysis, and verbose logs.
 
-- `explorer` *(read-only | gpt-6-luna)*: Multi-file discovery, dependency tracing, and attack-surface mapping.
-- `reviewer` *(read-only | gpt-6.2-sol high)*: Independent diff audit for logic bugs, concurrency issues, and OWASP/AppSec flaws.
-- `reasoner` *(read-only | gpt-6.2-astra xhigh)*: Root-cause diagnosis and architectural trade-offs.
-- `offsec` *(workspace-write | gpt-6.2-sol xhigh)*: Authorized penetration testing, active exploitation, PoC development, and Kali MCP tool execution.
+### Shell execution
 
-## Delegation Triggers & Parallelism
-- **Trigger `explorer`:** Reading >5 files or exploring unfamiliar modules/attack surfaces.
-- **Trigger `reviewer`:** Diff touches >3 files, auth/crypto, deserialization, shell execution, SQL/network boundaries, or frontend state/DOM sinks.
-- **Trigger `reasoner`:** `main` fails **2 consecutive fix attempts** on the same error. Pass: (1) exact error, (2) attempted fixes, (3) ruled-out hypotheses.
-- **Trigger `offsec`:** Explicit offensive security, CTF, lab, or authorized pentest tasks requiring Kali tools, active exploitation, or exploit PoCs.
-- **Anti-loop & Parallelism:** Never repeat a failed command without changing parameters or hypothesis. Run at most **2 parallel subagents** with strictly disjoint scopes; never run two file-writing agents in parallel.
+- Prefer non-interactive shell execution.
+- Preserve the inherited DOTSH_AGENT environment variable.
+- Use native commands instead of interactive aliases.
+- Prefer rg and fd for filesystem searches.
+- Prefer machine-readable output when available.
+- Disable pagers and unnecessary ANSI formatting.
+- Use mise exec when project-specific runtime environments are required.
+- Use RTK selectively for verbose commands when available.
+- Preserve raw output when investigating errors or running security tools.
+- Do not initialize interactive shell frameworks.
+- Use an interactive shell and a real terminal when explicitly testing terminal UI, ZLE, completion, or graphics protocols.
 
-## Offensive Security & Kali MCP Rules
-- **Scope & Authorization:** Execute active enumeration, exploitation, credential attacks, and PoCs strictly against explicitly authorized lab/target hosts.
-- **Kali MCP Execution:** Launch cyber sessions with `codex -c mcp_servers.kali.enabled=true`. Redirect verbose scanner outputs to `./recon/` and parse only actionable hits.
-- **Portability & Hygiene:** Never rely on interactive Zsh/PowerShell aliases (`iwr`, `curl` alias) in `.ps1` or `.zsh` scripts. Store all PoCs, payloads, and loot inside `./recon/` or `./exploits/`—never pollute application source trees.
+## Context Hygiene & On-Demand Reading
 
-## Completion Gate (`main` Agent)
-Before concluding any task, verify:
-1. All targeted tests and type-checks/linters pass.
-2. `git status` / `git diff` contains zero temporary artifacts, debug prints, or hardcoded secrets.
-3. Final response summarizes only: changes made, verification commands run, and any residual risks.
+The context window is working memory, not a filing cabinet. Read on demand; never load whole reference files or raw command dumps when a targeted slice will do.
+
+1. **Never load large tracking or board files whole.** Locate the target item with `rg -n '<ID>' <file>` and read or edit only the matching slice. Keep active lines compact (under ~1,500 chars: current state, latest commit/verdict, next action) and link verbose history to a separate archive or per-item log.
+2. **Never load large spec/contract files whole.** Maintain a short index file (<=150 lines) mapping section headings to line ranges. Read the index first, then fetch only the line range that applies to the current task.
+3. **Cap every tool output entering context.** Pipe verbose test, build, log, git, or JSON commands through a filter (`| tail -n 80`, `--tb=short`, `jq`, or redirect full stdout to a scratch file and inspect only failures/summary lines). Avoid dumping >10 KB of raw stdout into chat unless diagnosing a specific failure slice.
+4. **Never keep large artifacts or screenshots pinned in long threads.** Inspect screenshots or multi-MB files in a short disposable session (or compact immediately after extracting findings). Do not re-read the same PNG or large file repeatedly in one thread.
+5. **No immortal threads.** Start a fresh session per distinct task or PR review. When a thread crosses ~100k context or finishes a milestone, write a 10-line handover note (file paths, commit SHA, next step) and start fresh (or `/compact`) instead of carrying 200k+ tokens across days.
+6. **Keep scheduled/automation memory bounded.** Cap any recurring automation's `memory.md` at ~10 KB (rolling last 10 runs) and rotate older entries into an archive file.
+7. **Bound subagent fan-out.** Do not spawn parallel subagents that each cold-read the same large files from scratch. Pass exact file paths, line ranges, and diff hashes in the subagent brief; keep subagents short-lived.
+
+## Adaptive Delegation
+
+Delegate only when specialization, context isolation,
+parallelism, or independent verification provides a clear benefit.
+
+- explorer: broad or context-intensive repository discovery.
+- reviewer: significant changes, public APIs, concurrency,
+  security boundaries, or elevated regression risk.
+- reasoner: complex diagnosis and architectural decisions.
+- offsec: specialized, authorized security assessments.
+
+Skip exploration when sufficient context already exists.
+Escalate early for inherently difficult problems or after
+two unsuccessful attempts. Never retry without a new hypothesis.
+
+## Delegation Budget
+
+- Default to zero or one subagent; maximum two concurrent.
+- No recursive delegation or overlapping writes.
+- Pass bounded objectives, relevant context, prior findings,
+  constraints, and acceptance criteria.
+- Prefer named agents over generic agents.
+- Reuse findings and close completed agents.
+- Stop when requirements and verification are satisfied.
+
+## Verification
+
+Prefer project scripts and CI configuration.
+Run targeted checks; expand according to regression risk.
+
+- Rust: cargo check, targeted test, clippy when appropriate.
+- Java: targeted Maven or Gradle tests.
+- Python: pytest and ruff.
+- Node/TS: targeted tests and type checking.
+- Bash: shellcheck and bash -n.
+- Zsh: zsh -n.
+- PowerShell: PSScriptAnalyzer or parser validation.
+
+## Security
+
+Enable Kali MCP only for dedicated security sessions.
+Restrict active testing to authorized targets.
+Store verbose security artifacts separately.
+
+## Completion
+
+Inspect the final diff and relevant verification results.
+Report changes, tests, blockers, and residual risks concisely.
+Never claim unexecuted checks passed.
+
+## Operating Principles
+
+- Correctness and security take precedence over cost.
+- Optimize total task cost, not individual model calls.
+- Prefer the simplest execution path that satisfies
+  the requirements.
+- Treat all tool, model, and agent capabilities as
+  conditional on their actual availability.
+- Never simulate unavailable capabilities or fabricate
+  execution results.
