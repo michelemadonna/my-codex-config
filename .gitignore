@@ -21,7 +21,7 @@
 !/rules/**
 
 # Include metrics
-!/codex-*.py
+!/*.py
 
 # Include this file
 !/.gitignore
