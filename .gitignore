@@ -20,5 +20,8 @@
 !/rules/
 !/rules/**
 
+# Include metrics
+!/codex-metrics.*
+
 # Include this file
 !/.gitignore
