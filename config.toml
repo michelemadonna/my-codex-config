@@ -1,7 +1,7 @@
 # ~/.codex/config.toml
 # Cost-aware default: cheap main agent, stronger delegated agents.
 
-model = "gpt-6-luna"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 plan_mode_reasoning_effort = "high"
 
@@ -23,6 +23,7 @@ enabled = true
 max_concurrent_threads_per_session = 2
 default_subagent_model = "gpt-6.1-terra"
 default_subagent_reasoning_effort = "low"
+max_depth = 1
 
 [agents.explorer]
 description = "Bounded, context-efficient repository discovery."
@@ -39,6 +40,10 @@ config_file = "agents/reasoner.toml"
 [agents.offsec]
 description = "Specialized authorized security assessments."
 config_file = "agents/offsec.toml"
+
+[agents.executor]
+description = "Cost-efficient implementation agent for bounded coding tasks."
+config_file = "agents/executor.toml"
 
 #MPC Server
 [mcp_servers.kali]
