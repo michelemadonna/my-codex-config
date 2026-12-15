@@ -1,8 +1,8 @@
 # ~/.codex/config.toml
 # Cost-aware default: cheap main agent, stronger delegated agents.
 
-model = "gpt-6.1-terra"
-model_reasoning_effort = "medium"
+model = "gpt-6-luna"
+model_reasoning_effort = "low"
 plan_mode_reasoning_effort = "high"
 
 model_verbosity = "low"
@@ -84,24 +84,47 @@ NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
 NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
 NODE_REPL_INSTRUCTIONS_USE_CASE_COMPUTER_USE = ""
 BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
-BROWSER_USE_CODEX_APP_VERSION = "26.1201.41126"
-NODE_REPL_TRUSTED_SERVICES = '{"browser":"/Users/michele/.codex/plugins/cache/openai-bundled/browser/26.1201.41126/scripts/browser-service.mjs","sky":"@oai/sky/service"}'
+BROWSER_USE_CODEX_APP_VERSION = "26.1209.41427"
+NODE_REPL_TRUSTED_SERVICES = '{"browser":"/Users/michele/.codex/plugins/cache/openai-bundled/browser/26.1209.41427/scripts/browser-service.mjs","sky":"@oai/sky/service"}'
 SKY_CUA_SERVICE_PATH = "/Users/michele/.codex/computer-use/Codex Computer Use.app"
 CODEX_CLI_PATH = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
 NODE_REPL_LAZY_TRUSTED_WORKER = "0"
+SKY_ENABLE_AUDIO = "1"
+NODE_REPL_ENABLE_AUDIO = "1"
+SKY_AUDIO_MODEL_ALLOWLIST = '["gpt-6.3-astra"]'
+
+[mcp_servers.code-review-graph]
+command = "/Users/michele/.local/bin/code-review-graph"
+args = ["serve", "--auto-watch"]
+env_vars = ["CRG_HOME"]
+
+[mcp_servers.code-review-graph.env]
+CRG_TOOLS = "build_or_update_graph_tool,get_minimal_context_tool,get_impact_radius_tool,query_graph_tool,get_review_context_tool,list_graph_stats_tool,find_large_functions_tool,list_flows_tool,get_flow_tool,get_affected_flows_tool,list_communities_tool,get_community_tool,get_architecture_overview_tool,detect_changes_tool,refactor_tool,get_hub_nodes_tool,get_bridge_nodes_tool,traverse_graph_tool"
 
 [desktop]
-conversationDetailMode = "STEPS_PROSE"
+conversationDetailMode = "STEPS_COMMANDS"
 preventSleepWhileRunning = true
 show-context-window-usage = true
-agent-usage-reset-enabled = true
+agent-usage-reset-enabled = false
 migratedFollowUpQueueToSteer = true
 
 [features]
 code_mode = false
 memories = true
 js_repl = false
-multi_agent_v2 = true
+hooks = true
+
+[features.multi_agent_v2]
+enabled = true
+multi_agent_mode_hint_text = """
+Use native subagents proactively for substantial tasks
+when specialization, parallel execution or independent
+review improves the result.
+
+Handle simple tasks directly.
+Follow the configured native agent roles and applicable
+permissions.
+"""
 
 [memories]
 generate_memories = true
@@ -185,6 +208,12 @@ trust_level = "trusted"
 [projects."/Users/michele/.codex"]
 trust_level = "trusted"
 
+[projects."/Users/michele/Developer/michelemadonna@github/opencode"]
+trust_level = "trusted"
+
+[projects."/Users/michele/Developer/mempalace-acceptance.DrWW9i"]
+trust_level = "trusted"
+
 [marketplaces.openai-bundled]
 source_type = "local"
 source = "/Users/michele/.codex/.tmp/bundled-marketplaces/openai-bundled"
@@ -192,6 +221,14 @@ source = "/Users/michele/.codex/.tmp/bundled-marketplaces/openai-bundled"
 [marketplaces.openai-primary-runtime]
 source_type = "local"
 source = "/Users/michele/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime"
+
+[marketplaces.mempalace]
+source_type = "git"
+source = "https://github.com/MemPalace/mempalace.git"
+
+[marketplaces.context-mode]
+source_type = "git"
+source = "https://github.com/mksglu/context-mode.git"
 
 [plugins."browser@openai-bundled"]
 enabled = true
@@ -226,19 +263,20 @@ enabled = true
 [plugins."computer-use@openai-bundled"]
 enabled = true
 
+[plugins."mempalace@mempalace"]
+enabled = true
+
+[plugins."context-mode@context-mode"]
+enabled = true
+
 [shell_environment_policy.set]
 NODE_REPL_TRUSTED_BROWSER_CLIENT_SHA256S = "9230e2bd8b24b7ac7a0ba6774c64bf0d78ecdabbdd91d0ed627b02a587bae2df"
-
-[hooks.state]
-
-[hooks.state."browser@openai-bundled:plugin.json#hooks[0]:stop:0:0"]
-trusted_hash = "sha256:317a07045dfc95aef2e80c55428a2f817e2768be867e3b1ef29a73da8636ae7f"
 
 [tui]
 status_line = ["model-with-reasoning", "current-dir", "git-branch", "branch-changes", "run-state", "permissions", "approval-mode", "context-remaining", "five-hour-limit", "weekly-limit", "task-progress"]
 status_line_use_colors = true
 screen_reader_detection_done = true
-terminal_title = ["activity", "thread-name", "project-name", "current-dir", "run-state", "git-branch", "weekly-limit", "model-with-reasoning", "task-progress"]
+terminal_title = ["activity", "project-name", "run-state", "git-branch", "weekly-limit", "model-with-reasoning", "task-progress"]
 
 [tui.presets.1]
 input = "Delegate to offsec. Use the MCP Kali or via ssh root@kali.local."
@@ -249,6 +287,73 @@ label = "Offsec - MCP Kali"
 
 [sandbox_workspace_write]
 network_access = true
+writable_roots = ["/Users/michele/Library/Application Support/rtk"]
+
+[hooks.state]
+
+[hooks.state."/Users/michele/.codex/hooks.json:pre_tool_use:0:0"]
+trusted_hash = "sha256:be6c6fcb2978ea348dd05101efed0afcf00efcbfb5d7e78949108142c875a77d"
+
+[hooks.state."/Users/michele/.codex/hooks.json:pre_tool_use:1:0"]
+trusted_hash = "sha256:3cbe0af32a523a90fc8204c3214e10b73150ee4683ef58d781860380c764411b"
+
+[hooks.state."/Users/michele/.codex/hooks.json:pre_tool_use:2:0"]
+trusted_hash = "sha256:3cbe0af32a523a90fc8204c3214e10b73150ee4683ef58d781860380c764411b"
+
+[hooks.state."/Users/michele/.codex/hooks.json:post_tool_use:0:0"]
+trusted_hash = "sha256:8b9a8efc7ac9cbd03268f8d27d3709699db009c7d1cf4535748271fb23163e59"
+
+[hooks.state."/Users/michele/.codex/hooks.json:pre_compact:0:0"]
+trusted_hash = "sha256:9e2b01f5440a94a0066e232ad9c9f1b2cd222270b1a9cce155db167fe530164e"
+
+[hooks.state."/Users/michele/.codex/hooks.json:pre_compact:1:0"]
+trusted_hash = "sha256:1f647821c1b2d16b397ca09bb1c76c71f74b04e8e13abf4abcd044a1ae82e0f7"
+
+[hooks.state."/Users/michele/.codex/hooks.json:post_compact:0:0"]
+trusted_hash = "sha256:53280fbd74d122ef0607f320dacf407b21cba0e448f2cf5982c6d5b1074933c8"
+
+[hooks.state."/Users/michele/.codex/hooks.json:session_start:0:0"]
+trusted_hash = "sha256:481fb26762d7a59d968deb3e5a5757bde9d51a958cb5778f0b9653a3565c9fbc"
+
+[hooks.state."/Users/michele/.codex/hooks.json:session_start:1:0"]
+trusted_hash = "sha256:d9076a8a6b62fdbe15c2e37219be2e64d5b0dbc80f48886221ffaca900639f2e"
+
+[hooks.state."/Users/michele/.codex/hooks.json:session_start:2:0"]
+trusted_hash = "sha256:7af8fe84391771f4cc7c6feeb853d7aacaecf14a367f04e32916ca2e00b602af"
+
+[hooks.state."/Users/michele/.codex/hooks.json:session_start:3:0"]
+trusted_hash = "sha256:392a61a090ba7d6aab6ab0fb0f82f3df3d6a380ee81f60f00af3bd42025d51a9"
+
+[hooks.state."/Users/michele/.codex/hooks.json:session_end:0:0"]
+trusted_hash = "sha256:936a2ed023266d0afe9cdfc399cca2b5177bf03872ca0e0133aed4ca24a01e59"
+
+[hooks.state."/Users/michele/.codex/hooks.json:session_end:1:0"]
+trusted_hash = "sha256:d33fec4ed311bf82be9a835d07427b448c905dd4ee4a8c4882a1c81b24cf4987"
+
+[hooks.state."/Users/michele/.codex/hooks.json:user_prompt_submit:0:0"]
+trusted_hash = "sha256:7dad485bff03732c49ada8ea14bd90d79324a66dbcaad71c1a2d30e453a99d39"
+
+[hooks.state."/Users/michele/.codex/hooks.json:user_prompt_submit:1:0"]
+trusted_hash = "sha256:61bc468420addc4d83d288a4311e1409cc89cbbd9f44fec2e1039512d20fab86"
+
+[hooks.state."/Users/michele/.codex/hooks.json:stop:0:0"]
+trusted_hash = "sha256:0fc267ee26536c681674438c3cc11c5a452b2b202726882b63a15285e2464cc6"
+
+[hooks.state."context-mode@context-mode:.codex-plugin/hooks.json:pre_tool_use:0:0"]
+trusted_hash = "sha256:9b85e297ad70747b368c22e9c4e34281800709512705e3661c97cd3e721f9e22"
+trusted_content_hash = "sha256:2867641db61a6fba4893be285116f58474a2af3d43cad118f62ae5fd4e9345d4"
+
+[hooks.state."context-mode@context-mode:.codex-plugin/hooks.json:post_tool_use:0:0"]
+trusted_hash = "sha256:5c9b252fba4884901034c3c1593e56cc1833efaf23cb24d0cde47974e2b94bff"
+trusted_content_hash = "sha256:2867641db61a6fba4893be285116f58474a2af3d43cad118f62ae5fd4e9345d4"
+
+[hooks.state."context-mode@context-mode:.codex-plugin/hooks.json:session_start:0:0"]
+trusted_hash = "sha256:36fd81896ba86e6dcc421f18e29c7a6c09bc76c2ee7562ede426dfb92e9dcf10"
+trusted_content_hash = "sha256:2867641db61a6fba4893be285116f58474a2af3d43cad118f62ae5fd4e9345d4"
+
+[hooks.state."context-mode@context-mode:.codex-plugin/hooks.json:user_prompt_submit:0:0"]
+trusted_hash = "sha256:7d2143376a6f28c939b711bde2e99125e2387e1a6a2a95da069df2324daf602e"
+trusted_content_hash = "sha256:2867641db61a6fba4893be285116f58474a2af3d43cad118f62ae5fd4e9345d4"
 
 [agents.advanced_executor]
 config_file = "agents/advanced_executor.toml"
@@ -258,37 +363,38 @@ description = "Complex implementation and recovery after failed verification."
 config_file = "agents/deep_reasoner.toml"
 description = "Exceptional unresolved or high-risk engineering decisions."
 
-[mcp_servers.context-mode]
-env = { CONTEXT_MODE_DATA_DIR = "/Users/michele/.codex/harness/runtime/context-mode" }
-args = ["/Users/michele/.codex/harness/runtime/npm/node_modules/context-mode/cli.mjs", "server", "--agent", "codex"]
-command = "/usr/local/Cellar/node/26.8.1/bin/node"
-
-[mcp_servers.context-mode.tools.ctx_execute]
-approval_mode = "approve"
-
-[mcp_servers.context-mode.tools.ctx_doctor]
-approval_mode = "approve"
-
-[mcp_servers.context-mode.tools.ctx_index]
-approval_mode = "approve"
-
 [mcp_servers.serena]
-env = { SERENA_HOME = "/Users/michele/.codex/harness/runtime/serena", UV_CACHE_DIR = "/Users/michele/.codex/harness/runtime/uv-cache", UV_TOOL_DIR = "/Users/michele/.codex/harness/runtime/uv-tools", UV_PYTHON_INSTALL_DIR = "/Users/michele/.codex/harness/runtime/python" }
-args = ["start-mcp-server", "--context=codex", "--project-from-cwd", "--enable-web-dashboard=false"]
-command = "/Users/michele/.codex/harness/runtime/bin/serena"
+command = "/Users/michele/.local/bin/serena"
+args = ["start-mcp-server", "--context=codex", "--project-from-cwd"]
+env_vars = ["UV_PYTHON_SEARCH_PATH"]
+
+[mcp_servers.serena.env]
+SERENA_HOME = "/Users/michele/.local/share/serena"
 
 [mcp_servers.serena.tools.serena_repl]
 approval_mode = "approve"
 
-[mcp_servers.codegraph]
-env = { CODEGRAPH_NO_DAEMON = "1" }
-args = ["/Users/michele/.codex/harness/runtime/npm/node_modules/@colbymchenry/codegraph/npm-shim.js", "serve", "--mcp", "--no-watch", "--no-telemetry"]
-command = "/usr/local/Cellar/node/26.8.1/bin/node"
+[mcp_servers.semble]
+command = "/Users/michele/.local/bin/semble"
+env_vars = ["SEMBLE_CACHE_LOCATION"]
 
-[mcp_servers.basic-memory]
-env = { BASIC_MEMORY_CONFIG_DIR = "/Users/michele/.local/share/ai-memory/.state", BASIC_MEMORY_CLOUD_MODE = "false" }
-args = ["mcp"]
-command = "/Users/michele/.codex/harness/runtime/bin/basic-memory"
-
-[mcp_servers.basic-memory.tools.bm_write]
+[mcp_servers.semble.tools.search]
 approval_mode = "approve"
+
+[mcp_servers.semble.tools.find_related]
+approval_mode = "approve"
+
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp/oauth"
+
+
+[model_providers.openrouter]
+name = "OpenRouter"
+base_url = "https://openrouter.ai/api/v1"
+wire_api = "responses"
+supports_websockets = false
+requires_openai_auth = false
+
+[model_providers.openrouter.auth]
+command = "sh"
+args = ["-c", "printf '%s' \"${OPENROUTER_API_KEY:?Missing API key}\""]

@@ -1,2 +1,19 @@
 model = "gpt-6.1-terra"
 model_reasoning_effort = "high"
+
+[projects."/private/var/folders/c5/yrdrztzj631g0l3_pc0_k7cm0000gn/T/codex-agents-test.hIvrqC"]
+trust_level = "trusted"
+
+[projects."/private/var/folders/c5/yrdrztzj631g0l3_pc0_k7cm0000gn/T/codex-workflow-test.TgSqoF"]
+trust_level = "trusted"
+
+[projects."/private/var/folders/c5/yrdrztzj631g0l3_pc0_k7cm0000gn/T/codex-workflow-retest.t7JPMa"]
+trust_level = "trusted"
+
+[projects."/private/var/folders/c5/yrdrztzj631g0l3_pc0_k7cm0000gn/T/codex-workflow-final.mGctHD"]
+trust_level = "trusted"
+
+[hooks.state]
+
+[hooks.state."/Users/michele/.codex/hooks.json:pre_tool_use:1:0"]
+trusted_hash = "sha256:3cbe0af32a523a90fc8204c3214e10b73150ee4683ef58d781860380c764411b"

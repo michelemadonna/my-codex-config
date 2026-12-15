@@ -1,0 +1,10 @@
+model = "z-ai/glm-5.3:free"
+model_provider = "openrouter"
+model_reasoning_effort = "high"
+web_search = "disabled"
+
+[agents]
+enabled = false
+
+[features]
+multi_agent_v2 = false

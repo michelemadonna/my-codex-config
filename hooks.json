@@ -1,0 +1,158 @@
+{
+  "hooks": {
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "command": "bd codex-hook PostCompact",
+            "statusMessage": "Scheduling Beads context refresh",
+            "type": "command"
+          }
+        ],
+        "matcher": "manual|auto"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "SERENA_HOME='/Users/michele/.local/share/serena' /Users/michele/.local/bin/serena-hooks reset --client codex",
+            "type": "command"
+          }
+        ],
+        "matcher": "mcp__serena__.*"
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "command": "PYTHONSAFEPATH=1 /Users/michele/.local/bin/mempalace hook run --hook precompact --harness codex",
+            "type": "command"
+          }
+        ],
+        "matcher": "*"
+      },
+      {
+        "hooks": [
+          {
+            "command": "bd codex-hook PreCompact",
+            "statusMessage": "Checking Beads context",
+            "type": "command"
+          }
+        ],
+        "matcher": "manual|auto"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "rtk hook codex",
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash"
+      },
+      {
+        "hooks": [
+          {
+            "command": "SERENA_HOME='/Users/michele/.local/share/serena' /Users/michele/.local/bin/serena-hooks plan-guard --client codex",
+            "type": "command"
+          }
+        ],
+        "matcher": "mcp__serena__.*"
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "command": "PYTHONSAFEPATH=1 /Users/michele/.local/bin/mempalace hook run --hook session-end --harness codex",
+            "timeout": 3,
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "SERENA_HOME='/Users/michele/.local/share/serena' /Users/michele/.local/bin/serena-hooks cleanup --client codex",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "PYTHONSAFEPATH=1 /Users/michele/.local/bin/mempalace hook run --hook session-start --harness codex",
+            "type": "command"
+          }
+        ],
+        "matcher": "*"
+      },
+      {
+        "hooks": [
+          {
+            "command": "SERENA_HOME='/Users/michele/.local/share/serena' /Users/michele/.local/bin/serena-hooks activate --client codex",
+            "type": "command"
+          }
+        ],
+        "matcher": "*"
+      },
+      {
+        "hooks": [
+          {
+            "command": "cat | { if command -v code-review-graph >/dev/null 2>&1; then code-review-graph hook-status; else cat >/dev/null; fi; }",
+            "statusMessage": "Checking code-review-graph status",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "startup|resume"
+      },
+      {
+        "hooks": [
+          {
+            "command": "bd codex-hook SessionStart",
+            "statusMessage": "Loading Beads context",
+            "type": "command"
+          }
+        ],
+        "matcher": "startup|resume|clear"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "PYTHONSAFEPATH=1 /Users/michele/.local/bin/mempalace hook run --hook stop --harness codex",
+            "type": "command"
+          }
+        ],
+        "matcher": "*"
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "SERENA_HOME='/Users/michele/.local/share/serena' /Users/michele/.local/bin/serena-hooks plan-context --client codex",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "bd codex-hook UserPromptSubmit",
+            "statusMessage": "Refreshing Beads context",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,35 +1,106 @@
-# Ignore everything
+# ==================================================
+# Codex configuration repository
+# Deny by default: version only intentional files.
+# ==================================================
+
 /*
 
-# Include configuration
-!/config.toml
-
-# Include global instructions
-!/AGENTS.md
-
-# Include custom agents
-!/agents/
-!/agents/**
-
-# Include skills
-!/skills/
-!/skills/**
-/skills/.system
-
-# Include rules
-!/rules/
-!/rules/**
-
-# Include metrics
-!/*.py
-
-# Include this file
+# Repository metadata
 !/.gitignore
-# Harness sources and profile overlays. Runtime data and backups stay ignored.
-!/*.config.toml
-!/harness/
-!/harness/**
-/harness/runtime/
-/harness/**/__pycache__/
+!/README.md
 
-/harness/opencode.fragment.json
+# Operational documentation
+!/AGENTS.md
+!/RTK.md
+!/INSTALL.md
+!/VALIDATION.md
+!/TESTS.md
+!/RESTORE.md
+!/PROJECT-WORKFLOW.md
+
+# Configuration and native profiles
+!/config.toml
+!/hooks.json
+!/*.config.toml
+
+# Native agent definitions
+!/agents/
+/agents/*
+!/agents/*.toml
+
+# Explicit rules
+!/rules/
+/rules/*
+!/rules/*.rules
+
+# Maintenance scripts
+!/scripts/
+/scripts/*
+!/scripts/backup.sh
+!/scripts/backup-verify.sh
+
+# Existing monitoring tools
+
+# Secrets: never commit
+**/auth.json
+**/.env
+**/.env.*
+**/credentials*
+**/secrets*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+
+# Databases and runtime artifacts
+**/*.sqlite*
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/*.lock
+**/*.jsonl
+**/*.log
+**/*.sock
+
+# Backups and synchronization conflicts
+**/*.bak
+**/*.backup
+**/*.backup-*
+**/*\[conflicted*
+**/__pycache__/
+**/*.pyc
+**/.DS_Store
+
+# Global agent skills snapshot
+!/global-agents/
+!/global-agents/skills/
+!/global-agents/skills/**/
+
+!/global-agents/skills/**/SKILL.md
+!/global-agents/skills/**/agents/openai.yaml
+
+# Selected local development skills
+!/skills/
+/skills/*
+!/skills/systematic-debug/
+/skills/systematic-debug/*
+!/skills/systematic-debug/SKILL.md
+!/skills/tdd-feature/
+/skills/tdd-feature/*
+!/skills/tdd-feature/SKILL.md
+
+# Exclude generated metadata
+**/.DS_Store
+**/__pycache__/
+**/*.pyc
+
+!/scripts/sync-skills.sh
+
+# Standalone monitoring tools
+!/other_tools/
+/other_tools/*
+!/other_tools/audit_agent_burn.py
+!/other_tools/codex-metrics.py
+!/other_tools/codex-metrics.md
+!/other_tools/codex-watch.py
+!/other_tools/codex_telemetry.py
