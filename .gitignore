@@ -104,3 +104,16 @@
 !/other_tools/codex-metrics.md
 !/other_tools/codex-watch.py
 !/other_tools/codex_telemetry.py
+
+!/patches/
+/patches/*
+!/patches/mempalace/
+/patches/mempalace/*
+!/patches/mempalace/3.12.0-pr3001.patch
+!/CODEX-WATCH.md
+
+# Canonical deployment script
+!/scripts/deploy.sh
+
+# Managed integration integrity manifest
+!/managed-integrations.json

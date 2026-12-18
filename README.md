@@ -1,148 +1,234 @@
-# Configurazione Codex stabile
+# My Codex Config
 
-Guide: INSTALL.md, RESTORE.md, VALIDATION.md, TESTS.md e PROJECT-WORKFLOW.md. Configurazione versionata separatamente dai dati privati. `global-agents/skills` contiene lo snapshot delle skill globali; `scripts/sync-skills.sh check|snapshot|restore` confronta o copia file mancanti senza sovrascrivere conflitti. `scripts/backup.sh` e `scripts/backup-verify.sh` gestiscono backup locali privati. Non pubblicare archivi, credenziali o database. I monitor precedenti sono conservati; la loro documentazione originale segue.
+A native Codex development environment combining specialized agents, semantic code intelligence, persistent project knowledge, structured engineering workflows, and local observability.
 
-# Codex Watch
+The goal is to make Codex effective across real software projects without replacing its native runtime with a third-party orchestration harness. Small changes remain small; substantial engineering work benefits from explicit specifications, task dependencies, specialized delegation, and independent verification.
 
-Read-only live telemetry and historical reports for Codex CLI. Uses the Python standard library. No API calls, model invocations, daemon, or configuration changes.
+## Features
 
-## Install
+- **Native multi-agent orchestration:** six operational roles and one planned role with explicit model, reasoning and sandbox settings.
+- **Execution presets:** seven configurations ranging from lightweight direct execution to deeper reasoning and an experimental free provider.
+- **Code intelligence:** semantic discovery, symbol navigation, targeted editing, dependency analysis and change-impact assessment.
+- **Engineering workflows:** product standards, functional specifications, technical planning, persistent task tracking, debugging and test-driven development.
+- **Persistent knowledge:** project memory, historical decisions and session context, with separate responsibilities for each storage system.
+- **Context efficiency:** targeted retrieval, command-output reduction and selective delegation instead of indiscriminate tool use.
+- **Observability:** local, read-only telemetry for agent activity, model settings, token usage and historical reports.
+- **Security engineering:** planned OffSec integration; not implemented.
 
-Extract the package and keep these three files together:
+## Architecture
 
-- `codex-watch.py`: existing CLI, live stream, optional dashboard, historical reports.
-- `codex_telemetry.py`: shared registry, SQLite discovery, incremental reader, accounting.
-- `codex-metrics.py`: compatible historical metrics CLI and report fields.
-
-Python 3.10+ is recommended. The shared engine also uses Python 3.8-compatible syntax and postponed annotations; older runtimes have not been executed in this validation. On Windows use `py -3` in place of `python3`.
-
-Run from the extracted directory; installation into Codex is unnecessary. To keep scripts elsewhere, copy all three together and invoke their full path. The default home is `CODEX_HOME`, or `~/.codex` when unset/empty. Override with `--home PATH` or `--codex-home PATH`.
-
-## Live use
-
-```bash
-# Streaming is the default. Establish a historical baseline, then emit new events.
-python3 codex-watch.py live --today
-
-# Optional dashboard; refresh and database polling are independent.
-python3 codex-watch.py live --today --dashboard --interval 1 --db-interval 5
-python3 codex-watch.py live --today --dashboard --compact
-
-# A complete root tree, or an exact agent.
-python3 codex-watch.py live --session FULL_ROOT_UUID
-python3 codex-watch.py live --agent FULL_AGENT_UUID
-
-# Filter identities, runtime metadata, or event types.
-python3 codex-watch.py live --role reviewer
-python3 codex-watch.py live --nickname Laplace
-python3 codex-watch.py live --model MODEL_ID --effort high
-python3 codex-watch.py live --events spawn,identity,model,model_change,escalation,downgrade,tokens,complete
-
-# One poll or a pipe: no dashboard escape sequences by default.
-python3 codex-watch.py live --today --plain --once
+```mermaid
+flowchart TD
+    U[Developer] --> C[Native Codex CLI]
+    P[Execution presets] --> C
+    G[Global policy, skills and hooks] --> C
+    C --> A[Native specialized agents]
+    C --> T[Tools and plugins]
+    A --> T
+    T --> I[Code intelligence]
+    T --> W[Engineering workflow]
+    T --> M[Memory and context]
+    T --> R[Documentation and output reduction]
+    I --> I1[Serena / Semble / Code Review Graph]
+    W --> W1[Agent OS / Superpowers / Beads + Dolt]
+    M --> M1[MemPalace / Context Mode]
+    R --> R1[Context7 / RTK]
+    C -. Local telemetry .-> O[Codex Watch / Metrics]
 ```
 
-Agent labels include role/name and the complete UUID. Initial history is accounted but is not replayed as a flood of live events. The initial agent table includes agents that have already finished their turns. Ancestors outside the active filters are marked `[context]` when needed to preserve the tree. There is no automatic model capability ranking: model changes are reported neutrally. An effort change on the same model can be labeled an escalation or downgrade using the explicit effort ordering in the engine.
+Codex remains responsible for task execution, native delegation, permissions and final verification. The integrations provide complementary capabilities rather than competing orchestration layers. No OpenCodex, Oh My Codex or custom runtime harness is required.
 
-`--dashboard` redraws within the current terminal dimensions; `--compact` shows the tree only. Redirected output and `TERM=dumb` fall back to streaming. Use `--color auto|always|never`; `NO_COLOR` disables automatic colors. Ctrl+C exits. `--interval`, `--db-interval`, and `--discovery-interval` control independent polling; `--inactive-after` controls the inactivity observation.
+## Integrated tools
 
-## Historical use
+| Tool                  | Responsibility                                                              | Integration                               |
+| --------------------- | --------------------------------------------------------------------------- | ----------------------------------------- |
+| Serena                | Symbol navigation, references, semantic editing and repository orientation  | MCP                                       |
+| Semble                | Semantic discovery when relevant files or symbols are unknown               | MCP and skill                             |
+| Code Review Graph     | Dependency analysis, change impact, regression risk and test discovery      | MCP                                       |
+| Context7              | Current external library and framework documentation                        | Remote MCP with OAuth                     |
+| Agent OS              | Product direction, approved standards and functional specifications         | Global skills                             |
+| Superpowers           | Brainstorming, implementation planning, debugging, TDD and review workflows | Native plugin, when installed and enabled |
+| Beads + Dolt          | Persistent executable tasks, dependencies and operational handoffs          | CLI, skill and hooks                      |
+| MemPalace             | Durable project knowledge, decisions and historical context                 | Native plugin and CLI                     |
+| Context Mode          | Context-efficient execution, retrieval and session continuity               | Native plugin                             |
+| RTK                   | Command-output reduction and usage statistics                               | CLI and hook                              |
+| Kali MCP              | Planned security assessment tooling                                         | Disabled; not implemented                 |
+| Codex Watch / Metrics | Local agent and token telemetry                                             | Standalone Python utilities               |
+
+The global policy defines ownership boundaries to avoid duplicating specifications, plans, tasks and memory across integrations. Tools are selected according to the task, not invoked simply because they are available.
+
+## Specialized agents
+
+| Role                | Model           | Reasoning | Sandbox         | Responsibility                                          |
+| ------------------- | --------------- | --------- | --------------- | ------------------------------------------------------- |
+| `explorer`          | `gpt-6-luna`    | medium    | read-only       | Targeted repository discovery                           |
+| `executor`          | `gpt-6-luna`    | high      | workspace-write | Bounded implementation and verification                 |
+| `advanced_executor` | `gpt-6.1-terra` | medium    | workspace-write | Complex implementation and recovery                     |
+| `reviewer`          | `gpt-6.2-sol`   | high      | read-only       | Independent correctness, security and regression review |
+| `reasoner`          | `gpt-6.2-sol`   | xhigh     | read-only       | Difficult diagnosis and architectural decisions         |
+| `deep_reasoner`     | `gpt-6.2-astra` | high      | read-only       | Exceptional unresolved or high-risk decisions           |
+| `offsec`            | `gpt-6.2-sol`   | high      | workspace-write | Planned only; not implemented                           |
+
+Substantial tasks may use sequential or parallel delegation. Independent reviewers must not review their own implementations. Simple tasks are handled directly. Model availability and delegation remain subject to the active Codex runtime and account permissions.
+
+## Execution presets
+
+| Preset          | Model               | Reasoning | Intended use                                                    |
+| --------------- | ------------------- | --------- | --------------------------------------------------------------- |
+| `minimal`       | `gpt-6-luna`        | low       | Direct, lightweight tasks; agents and Superpowers disabled      |
+| `ultra-economy` | `gpt-6-luna`        | high      | Lower-tier model with more reasoning                            |
+| `economy`       | `gpt-6.1-terra`     | high      | Routine engineering work                                        |
+| `balanced`      | `gpt-6.2-sol`       | high      | Substantial development and analysis                            |
+| `deep`          | `gpt-6.2-sol`       | xhigh     | Difficult technical problems                                    |
+| `frontier`      | `gpt-6.2-astra`     | high      | Exceptional reasoning-intensive work                            |
+| `free`          | `z-ai/glm-5.3:free` | high      | Experimental OpenRouter profile; agents and web search disabled |
+
+These are configured model identifiers, not guarantees of availability, cost or performance. The free profile has not been validated. Agent definitions have their own model settings; selecting an orchestrator preset does not imply that every agent uses that model.
+
+### Model matrix by profile
+
+Each cell shows the configured model and reasoning effort. Agent models are fixed in the role definitions; no profile overrides them. Disabled profiles cannot delegate. OffSec is excluded because it is not implemented.
+
+| Profile       | Orchestrator               | explorer              | executor            | advanced_executor        | reviewer             | reasoner              | deep_reasoner          |
+| ------------- | -------------------------- | --------------------- | ------------------- | ------------------------ | -------------------- | --------------------- | ---------------------- |
+| minimal       | `gpt-6-luna` / low         | Disabled              | Disabled            | Disabled                 | Disabled             | Disabled              | Disabled               |
+| ultra-economy | `gpt-6-luna` / high        | `gpt-6-luna` / medium | `gpt-6-luna` / high | `gpt-6.1-terra` / medium | `gpt-6.2-sol` / high | `gpt-6.2-sol` / xhigh | `gpt-6.2-astra` / high |
+| economy       | `gpt-6.1-terra` / high     | `gpt-6-luna` / medium | `gpt-6-luna` / high | `gpt-6.1-terra` / medium | `gpt-6.2-sol` / high | `gpt-6.2-sol` / xhigh | `gpt-6.2-astra` / high |
+| balanced      | `gpt-6.2-sol` / high       | `gpt-6-luna` / medium | `gpt-6-luna` / high | `gpt-6.1-terra` / medium | `gpt-6.2-sol` / high | `gpt-6.2-sol` / xhigh | `gpt-6.2-astra` / high |
+| deep          | `gpt-6.2-sol` / xhigh      | `gpt-6-luna` / medium | `gpt-6-luna` / high | `gpt-6.1-terra` / medium | `gpt-6.2-sol` / high | `gpt-6.2-sol` / xhigh | `gpt-6.2-astra` / high |
+| frontier      | `gpt-6.2-astra` / high     | `gpt-6-luna` / medium | `gpt-6-luna` / high | `gpt-6.1-terra` / medium | `gpt-6.2-sol` / high | `gpt-6.2-sol` / xhigh | `gpt-6.2-astra` / high |
+| free          | `z-ai/glm-5.3:free` / high | Disabled              | Disabled            | Disabled                 | Disabled             | Disabled              | Disabled               |
+
+## Installation
+
+### Platform status
+
+| Platform            | Status                                                                       |
+| ------------------- | ---------------------------------------------------------------------------- |
+| macOS Intel         | Recorded validation baseline (Codex 0.177.4, December 15, 2026)              |
+| macOS Apple Silicon | Intended target; not independently validated                                 |
+| Ubuntu / Linux      | CLI 0.178.0 and ChatGPT login verified; integration installation in progress |
+
+### Prerequisites
+
+The recorded setup uses Git, curl, tar, zstd, lsof, Python, uv, Node.js/npm and Bun, plus the native tools listed above. Consult [INSTALL.md](INSTALL.md) for the recorded versions and integration setup.
+
+Mise is a supported runtime management approach, not an architectural requirement. Compatible existing runtimes, native package managers and standalone installers are valid alternatives. The installation guide provides alternative runtime paths. Linux and Apple Silicon execution still require validation.
+
+### Quick start
+
+1. Obtain a local copy of this repository in a staging directory, separate from your active Codex home.
+2. Follow [INSTALL.md](INSTALL.md) to install Codex, runtime dependencies, tools and plugins. Do not blindly copy the macOS configuration to Linux.
+3. Adapt machine-specific executable paths, environment variables, desktop integrations, project trust entries and hook configuration. Preserve existing configuration and data before merging changes.
+4. Authenticate Codex and any required external providers or MCP services.
+5. Follow [TESTS.md](TESTS.md) to verify integrations before using production repositories.
+6. Prepare your first repository using [PROJECT-WORKFLOW.md](PROJECT-WORKFLOW.md).
+
+After installation and configuration deployment, start with the lightweight profile:
 
 ```bash
-python3 codex-watch.py agents --today
-python3 codex-watch.py tree --session FULL_ROOT_UUID
-python3 codex-watch.py stats --today --group-by model
-python3 codex-watch.py stats --last 2h --group-by agent
-python3 codex-watch.py stats --days 7 --group-by root
-python3 codex-watch.py stats --since '2026-12-09T10:30:00+01:00' --until '2026-12-09T18:00:00+01:00'
-python3 codex-watch.py stats --cwd /path/to/repository
-python3 codex-watch.py stats --all --json
-python3 codex-watch.py export --today --format csv -o usage.csv
-python3 codex-watch.py export --today -o usage.json
-python3 codex-watch.py quota --today
-python3 codex-watch.py escalations --today
-python3 codex-watch.py doctor --today
-
-# Existing metrics arguments and report shape remain available.
-python3 codex-metrics.py
-python3 codex-metrics.py --since '2026-12-09 10:30:00+01:00'
-python3 codex-metrics.py --days 7 --json
-python3 codex-metrics.py --codex-home /path/to/.codex --json
+codex --version
+codex login status
+codex --no-daemon -p minimal
 ```
 
-Default range: today, from midnight in the computer's timezone. `--days` means rolling 24-hour periods. ISO timestamps without an offset are local time. Supply an explicit offset around daylight saving transitions. Bounds are inclusive. Pre-range counters establish a baseline and are not added to range totals. Model/settings events after `--until` are excluded from runtime state.
-
-`--session UUID` selects a root's whole tree. `--agent UUID` selects exactly one thread. Legacy session substring matching remains available for IDs, role, nickname, and working directory. `--cwd` matches the recorded working directory text; it does not inspect Git remotes. Other groupings: `effort`, `role`, `project`, `session`. `agent` groups by full UUID; `role` combines agents with the same role.
-
-JSON exports include individual usage entries, per-agent/root/model/effort aggregates, topology, field coverage, current runtime and configured metadata, summaries, quota snapshots, diagnostics, and a bounded recent-event history. `--json`/`--csv` produce one historical snapshot, including when used with `live`; they are not continuous JSONL streams. CSV rows represent usage observations, with `basis` and `requests` distinguishing responses from cumulative intervals. Exported files contain local paths and IDs; review them before sharing.
-
-## Architecture and identity
-
-SQLite provides authoritative identity and topology before rollout events are displayed. Supported state databases are discovered by name and inspected using `PRAGMA table_info`; newer schema versions take precedence for duplicate thread IDs. Connections use `mode=ro`, `query_only=ON`, and a short lock timeout, without `immutable=1`. Missing tables and locked/unavailable databases are tolerated and reported. JSONL can provide identity without SQLite.
-
-The registry uses the full thread UUID. Role, nickname, source, parent, timestamps, configured model/effort, opaque relationship status and available DB token counter are refreshed without resetting runtime telemetry. Parent links come from `thread_spawn_edges` and source metadata. A missing role alone never establishes a main session. SQLite records can discover agents before their first rollout event.
-
-Forked rollout files can contain their parent's `session_meta`, contexts, tools, lifecycle events, and token history. Foreign metadata is ignored for identity. Inherited history is excluded until a thread-owned settings event or explicit owned usage record establishes local activity. A pending turn context can be matched against the owned record's turn ID. In unresolvable legacy forks usage may be incomplete rather than attributed to the wrong agent.
-
-Database rollout paths are canonical. Without one, the first valid discovered copy is used; competing copies are diagnosed instead of combined. Directory modification times provide incremental fallback discovery, including new date directories. Routine polls only read appended JSONL data; unchanged files are not reopened. File offsets, incomplete lines, identities, sizes and short anchors are independent. Detectable replacement/truncation triggers a rebuild of that thread's telemetry from the current file, replacing its previous contribution.
-
-The `session_model_ids` mapping table is inspected but is never treated as an LLM model catalog. In the inspected local database it contained no rows.
-
-## Accounting and evidence
-
-| Metric | Evidence and interpretation |
-| --- | --- |
-| Role, nickname, parent, DB token count | Observed database or thread-owned JSONL metadata; DB tokens are kept separate from JSONL totals. |
-| Model in `token_usage_record` | Runtime identifier reported for that usage entry; `model_source` identifies its evidence. |
-| Model/effort in context or applied settings | Runtime requested settings. They do not prove which server model served the request. |
-| Configured model/effort | Last saved SQLite settings, shown separately and never used to fill missing runtime attribution. |
-| Served model | Only an explicit `served_model` field, or a structured TUI log record matching the full thread and turn. Otherwise `unknown`. |
-| Per-response usage | Owned `token_usage_record.usage`, deduplicated by response ID. |
-| Legacy usage | Differences between cumulative snapshots; first/reset snapshots can use `last_token_usage` when attributable. |
-| Request count | Known per-response records or a legacy interval equal to its reported last request. Multi-request cumulative intervals are counted separately. |
-| Uncached input | Derived as input minus cached input only where both fields exist. |
-| Cache percentage | Token-weighted cached/input ratio using paired observations; unavailable without the required fields. |
-| Tool/MCP calls | Visible top-level rollout calls. Calls nested inside a code-mode script are not inferred. |
-| Completion | `turn_complete` records a completed turn. Thread termination is not inferred. |
-| Inactive | A running turn with no recent observed activity; this is not proof that its process exited. |
-| Failed | An explicit error event. |
-| Quota | Raw timestamped rate-limit snapshots; not a token-to-subscription conversion. |
-
-Cached input is included in input; reasoning output is included in output in the inspected data. Total is input plus output: these subsets are never added again. Cache-write counters are retained separately. Missing fields are omitted from usage entries and listed in coverage; aggregate zeroes mean a sum of available observations, not proof of a measured zero.
-
-Explicit responses are reconciled with subsequent cumulative snapshots so both representations are not charged twice. Repeated cumulative snapshots are ignored. Counter resets use the last request when available; ambiguous baselines and unreconciled samples are diagnosed. The inspected modern schema writes response records before their companion cumulative snapshots. Arbitrary reordered or conflicting streams are not a supported reconstruction format. Last-only legacy samples without a response identity cannot distinguish an identical repeated snapshot from two identical requests; conservative deduplication can undercount and is diagnosed.
-
-`usage`, request counts and tool counters in each session describe its selected time window. `filtered_usage` and `by_agent` apply model/effort filters; an agent's current model may differ from one used earlier in the range. Recent event history is bounded to 2,000 entries. Request telemetry and deduplication identities stay in memory, but complete rollout contents and prompt text do not.
-
-Observed tokens are not subscription quota charges. A high cache percentage does not establish that tokens were free or that subscription usage fell by that percentage.
-
-## Compatibility and limitations
-
-Validated on this macOS host with Python 3.15.2 and existing Codex logs from CLI 0.166.0, 0.167.1 and 0.175.0. Linux and Windows use portable standard-library APIs but have not been executed in this validation. There is no stable external Codex telemetry schema guarantee: unknown events are ignored, malformed lines are counted, and `doctor` exposes inspected columns and coverage.
-
-- Raw JSONL is supported. Compressed archived rollouts are diagnosed as unavailable; compressed history is not decompressed. Metadata may still be listed without usage.
-- Missing/deleted rollout files, unresolved forks, conflicting copies, missing baseline samples or response IDs can make totals partial. Check diagnostics.
-- Historical per-request attribution never falls back to the current DB model/effort.
-- TUI served-model lookup begins at the last 1 MiB and then tails incrementally. Unstructured TUI messages are ignored. TUI evidence is not retroactively assigned to older requests.
-- Known DB edge status `open` is opaque; it does not establish whether an agent is currently running or finished.
-- No exact per-request quota cost, price, hidden provider routing, nested code-mode tool inventory, process CPU, or unseen thread termination can be derived from these logs.
-- Replacement detection covers inode changes, shrinkage, same-size rewrites with a modified timestamp, and changes near the previous read boundary. Arbitrary in-place historical edits preserving these signals are outside the incremental reader's contract. Restart for a complete authoritative rescan.
-- The full-history scan gathers more telemetry than the original implementation and can take longer. Live polling is incremental; benchmark your own data volume.
-
-## Troubleshooting and validation
-
-Start with `python3 codex-watch.py doctor --today`. Confirm `CODEX_HOME`, directory availability, thread columns, roles, runtime models, usage coverage and warnings. For missed fresh files reduce `--discovery-interval`; for delayed identity reduce `--db-interval`. A metadata-only agent with zero usage can mean that its rollout is missing or compressed.
+For substantial development work, select an appropriate profile, for example:
 
 ```bash
-# Sanitized synthetic fixtures derived from the inspected schema.
-python3 -m unittest discover -s tests -v
-
-# Opt-in local comparison against independently summed owned response records.
-python3 tests/validate_local.py --home /path/to/.codex
-
-# Warm-cache timing, idle CPU, Python allocation peak, synthetic large logs.
-python3 tests/benchmark.py --today --home /path/to/.codex
-python3 tests/benchmark.py --home /path/to/.codex --baseline /path/to/original/codex-watch.py
+codex --no-daemon -p economy
 ```
 
-Fixtures include no private prompts, credentials, repository contents, or complete personal logs. Benchmarks create only temporary synthetic logs. See `VALIDATION.md` for measured results and remaining validation limits.
+> **Installation limitation:** this snapshot is not a self-contained reproducible distribution. Exact reconstruction of the original private environment requires its backup. The installation guide describes a clean deployment without that backup; the MemPalace patch must be retrieved, checksum-verified and applied before memory hooks are enabled. The checked-in configuration also contains machine-specific paths. Do not overwrite an existing Codex home with this repository.
+
+## Required MemPalace compatibility fix
+
+MemPalace 3.12.0 requires the recorded PR #3001 patch for reliable Codex checkpoint message counting and extraction from `response_item` records. The fix is pinned to commit `8e7f6ead3975200597dbe551f751ad57bff2e98a`. See [INSTALL.md](INSTALL.md) for the checksum, backup, application procedure and regression acceptance criteria. The patch was downloaded on Ubuntu but is not yet tracked in the source commit or validated on that machine.
+
+## Working with projects
+
+This configuration is intended for both new and existing repositories. Project onboarding is separate from application scaffolding: installing a Java, Python or Node.js runtime does not initialize Codex's project integrations.
+
+Before substantial work, inspect the repository and its existing configuration. Prepare the applicable code intelligence indexes, project memory, task tracking and engineering standards. Reuse existing state rather than recreating it, and verify each integration independently. Not every project needs every integration.
+
+The engineering workflow is proportional to the task:
+
+| Task                             | Workflow                                                                                            |
+| -------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Small edit or read-only question | Direct execution and focused verification                                                           |
+| Bug fix                          | Evidence-driven debugging, targeted implementation and regression checks                            |
+| Substantial feature              | Requirements and standards, technical plan, persistent tasks, implementation and independent review |
+| Architectural change             | Specification, impact analysis, explicit decisions, implementation and verification                 |
+| Authorized security assessment   | Planned; not implemented                                                                            |
+
+For substantial work, Agent OS owns functional specifications, Superpowers owns technical implementation planning, and Beads owns executable task state. MemPalace retains durable knowledge; Serena retains repository orientation. The orchestrator integrates results and verifies completion.
+
+See [PROJECT-WORKFLOW.md](PROJECT-WORKFLOW.md) for the current project procedures. The guide still requires a dedicated, complete onboarding section covering every applicable integration.
+
+## Monitoring
+
+The optional monitoring utilities read local Codex telemetry without invoking models or modifying configuration. They can report agent trees, token usage, runtime model settings, quota observations and historical statistics.
+
+From the repository root:
+
+```bash
+python3 other_tools/codex-watch.py live --today --dashboard
+python3 other_tools/codex-watch.py stats --today --group-by model
+python3 other_tools/codex-metrics.py --days 7
+```
+
+Keep the Python utilities together because they share a telemetry engine. Runtime model settings are not proof of the model actually serving a request; the monitor distinguishes available evidence from unknown attribution.
+
+See [metrics documentation](other_tools/codex-metrics.md) for additional information. Detailed Codex Watch documentation is preserved separately in [CODEX-WATCH.md](CODEX-WATCH.md).
+
+## Repository layout
+
+```text
+.
+├── README.md                 # Project overview
+├── AGENTS.md                 # Global engineering and orchestration policy
+├── config.toml               # Native Codex configuration snapshot
+├── *.config.toml              # Execution presets
+├── hooks.json                # Lifecycle and tool hooks
+├── agents/                   # Specialized native agent definitions
+├── skills/                   # Local workflow skills
+├── global-agents/skills/     # Global skill snapshot
+├── rules/                    # Command execution rules
+├── scripts/                  # Skill synchronization and backup utilities
+├── other_tools/              # Standalone telemetry and auditing tools
+├── INSTALL.md                # Installation and integration setup
+├── PROJECT-WORKFLOW.md       # Project procedures and development workflow
+├── TESTS.md                  # Manual acceptance scenarios
+├── VALIDATION.md             # Recorded validation evidence and limitations
+├── RESTORE.md                # Private backup restoration
+├── RTK.md                    # RTK operational guidance
+└── CODEX-WATCH.md            # Detailed telemetry reference
+```
+
+## Documentation
+
+| Guide                                   | Purpose                                                                 |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| [Installation](INSTALL.md)              | Runtime dependencies, tools, plugins and configuration deployment       |
+| [Project workflow](PROJECT-WORKFLOW.md) | Project preparation and engineering procedures                          |
+| [Global agent policy](AGENTS.md)        | Tool ownership, delegation, memory and verification rules               |
+| [Testing](TESTS.md)                     | Current manual integration and acceptance scenarios                     |
+| [Validation](VALIDATION.md)             | Observed results and known verification gaps                            |
+| [Backup and restoration](RESTORE.md)    | Recovering a private environment without overwriting incompatible state |
+| [RTK](RTK.md)                           | Command-output reduction guidance                                       |
+| [Codex Watch](CODEX-WATCH.md)           | Live telemetry and historical reporting reference                       |
+
+## Validation and limitations
+
+The recorded Intel macOS baseline reports successful functional checks for several MCP integrations, memory recall, sequential and parallel delegation, and an integrated development workflow. These are historical observations documented in [VALIDATION.md](VALIDATION.md), not newly executed tests of this repository snapshot.
+
+Outstanding work includes clean Linux and Apple Silicon installation, portable configuration deployment, project onboarding documentation, automated regression tests, free-provider validation and independent restore testing. The recorded workflow did not fully demonstrate every approval gate or red/green TDD sequence.
+
+## Privacy and configuration safety
+
+Keep credentials, OAuth tokens, private backups, session transcripts, memory databases and personal project data out of version control. Review configuration snapshots and telemetry exports for machine-specific paths and identifiers before sharing them.
+
+Preserve existing data when migrating. Do not restore incompatible plugin caches, overwrite real directories with symbolic links, or reuse machine-specific hook trust records without verification. Respect Codex sandbox and approval settings.
+
+## Project status
+
+This repository is an evolving configuration reference, not yet a fully portable installer. Its objective is a reproducible native Codex environment with documented integration boundaries, predictable workflows and evidence-based verification across supported platforms.

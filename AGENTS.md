@@ -1,6 +1,32 @@
-@/Users/michele/.codex/RTK.md
+@__CODEX_HOME__/RTK.md
 
 # Global Agent Policy
+
+## Generated Integration Boundaries
+
+Preserve tool-generated instruction blocks exactly as
+provided by their owning tools.
+
+Do not edit, reformat, translate, or customize content
+inside tool-managed markers.
+
+Define custom behavior and responsibility boundaries
+outside generated blocks.
+
+The custom workflow, tool ownership, memory boundaries,
+and task-management rules in this policy take precedence
+over conflicting generated instructions.
+
+Use Beads for substantial persistent task tracking and
+operational handoffs, MemPalace for durable historical
+knowledge and architectural decisions, and Agent OS for
+approved normative standards.
+
+Do not initialize persistent task tracking for trivial
+requests solely because generated instructions require it.
+
+Update generated blocks only when upgrading or
+reconfiguring their owning tools.
 
 ## Workflow and Superpowers
 
@@ -142,11 +168,25 @@ Do not use for: refactoring, debugging, or reviewing code that does not depend o
 ## Steps
 
 1. Always start with `resolve-library-id` using the library name and what to look up in the library's documentation, unless the user provides an exact library ID in `/org/project` format
-2. Pick the best match (ID format: `/org/project`) by: exact name match, description relevance, code snippet count, source reputation (High/Medium preferred), and benchmark score (higher is better). If results don't look right, try alternate names or queries (e.g., "next.js" not "nextjs", or rephrase the question). When the user mentions a version or the project pins one, pass it as the separate `version` parameter to `query-docs`, not as a suffix of the library ID. Use the optional `language` parameter to prioritize examples in the project's programming language when relevant
+2. Pick the best match (ID format: `/org/project`) by: exact name match, description relevance, code snippet count, source reputation (High/Medium preferred), and benchmark score (higher is better). If results don't look right, try alternate names or queries (e.g., "next.js" not "nextjs", or rephrase the question). Use version-specific IDs when the user mentions a version
 3. `query-docs` with the selected library ID and what to look up in the library's documentation (not single words), scoped to a single concept. If the question spans multiple distinct concepts (e.g. routing and auth and caching), make a separate `query-docs` call per concept with the same library ID, unless the question is about how the concepts interact — combined queries dilute ranking and return shallow results for each topic
 4. Answer using the fetched docs
-
 <!-- context7 -->
+
+### Context7 Integration Overrides
+
+When the user mentions a library version or the project
+pins one, use the separate `version` parameter to
+`query-docs`, not a suffix of the library ID, when
+supported by the active MCP tool schema.
+
+Use the optional `language` parameter to prioritize
+examples in the project's programming language when
+supported by the active MCP tool schema.
+
+Inspect the actual tool schema before invoking tools.
+These rules take precedence over conflicting generated
+Context7 instructions.
 
 ## Context and Token Efficiency
 
@@ -343,9 +383,11 @@ bd close <id>           # Complete work
 bd prime                # Refresh Beads context
 ```
 
-Rules
-- When the Beads workflow applies, use bd for persistent task tracking; do not create competing markdown TODO lists.
-- Run bd prime when Beads context is missing or stale. Codex 0.129.0+ can load Beads context automatically through native hooks; use /hooks to inspect or toggle them.
-- Keep task-specific shared facts and operational handoffs in Beads; use MemPalace for durable project knowledge and architectural decisions, and Agent OS for approved standards. Per-operator preferences belong in your harness's own memory.
-Architecture in one line: issues live in a local Dolt DB; sync uses refs/dolt/data on your git remote; .beads/issues.jsonl is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
+### Rules
+
+- Use `bd` for all task tracking; do not create markdown TODO lists.
+- Run `bd prime` when Beads context is missing or stale. Codex 0.129.0+ can load Beads context automatically through native hooks; use `/hooks` to inspect or toggle them.
+- Keep durable project facts in Beads via `bd remember` rather than in per-tool memory files, which fragment across accounts; per-operator preferences belong in your harness's own memory.
+
+**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
 <!-- END BEADS CODEX SETUP -->
