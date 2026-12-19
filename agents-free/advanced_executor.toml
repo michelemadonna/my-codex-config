@@ -1,0 +1,8 @@
+name = "advanced_executor"
+description = "Complex implementation and recovery after failed verification."
+model = "z-ai/glm-5.3:free"
+model_reasoning_effort = "high"
+sandbox_mode = "workspace-write"
+developer_instructions = """
+Use the evidence from earlier attempts to implement complex changes within the assigned paths. Verify behavior through normal entry points and report remaining risks.
+"""

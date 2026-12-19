@@ -326,8 +326,6 @@ reasoning effort. Respect fixed role settings, tool restrictions and
 higher-priority instructions. Do not override model or reasoning
 settings unless explicitly authorized by the active instructions.
 
-- Prefer isolated forks with fork_turns="none" when supported and
-  appropriate to the task.
 - Choose an appropriate available role for each responsibility.
 - Reuse existing agents for follow-up work.
 - Avoid unnecessary nested delegation.
@@ -354,6 +352,49 @@ Coordinate shared-file modifications and task ownership.
 
 The orchestrator remains responsible for integrating results,
 resolving inconsistencies and verifying the final outcome.
+
+### Native Agents V2 Provider Compatibility
+
+When spawning subagents through `collaboration__spawn_agent`,
+determine the effective model provider of the target subagent
+from its configured role and the active configuration.
+
+Do not infer the subagent provider solely from the orchestrator
+provider or the model name.
+
+Apply the following provider-specific delegation rules:
+
+- Native OpenAI: prefer isolated forks with `fork_turns="none"`
+  when supported and appropriate to the task.
+- OpenRouter: omit the `fork_turns` parameter entirely.
+- Unknown or unresolved provider: omit the `fork_turns`
+  parameter entirely.
+
+For OpenRouter, explicitly setting `fork_turns="none"` has
+been observed to cause missing or empty task payloads.
+Omitting the parameter restores successful task delegation.
+
+For every native Agents V2 spawn:
+
+- Always provide an explicit, non-empty `message` containing
+  the delegated task and its acceptance criteria.
+- Use a unique `task_name` within the current session.
+- Preserve the configured subagent model and reasoning effort
+  unless an explicit override is authorized.
+- Do not introduce model or provider fallbacks automatically.
+- Follow the actual runtime tool schema.
+
+This provider compatibility policy takes precedence over
+conflicting delegation instructions in Superpowers, including
+its clean-context and isolated-fork defaults, and other
+workflow skills.
+
+Do not modify installed plugin files or generated instruction
+blocks to enforce this policy.
+
+Higher-priority instructions, explicit user instructions,
+active tool permissions and runtime restrictions remain
+authoritative.
 
 ## Verification
 

@@ -1,119 +1,28 @@
-# ==================================================
-# Codex configuration repository
-# Deny by default: version only intentional files.
-# ==================================================
+# OS and Python generated files
+.DS_Store
+__pycache__/
+*.pyc
 
-/*
+# Local project integrations
+/.serena/
+/.beads/
+/.code-review-graph/
+/mempalace.yaml
+/entities.json
 
-# Repository metadata
-!/.gitignore
-!/README.md
+# Local Agent OS data
+/agent-os/
 
-# Operational documentation
-!/AGENTS.md
-!/RTK.md
-!/INSTALL.md
-!/VALIDATION.md
-!/TESTS.md
-!/RESTORE.md
-!/PROJECT-WORKFLOW.md
-
-# Configuration and native profiles
-!/config.toml
-!/hooks.json
-!/*.config.toml
-
-# Native agent definitions
-!/agents/
-/agents/*
-!/agents/*.toml
-
-# Explicit rules
-!/rules/
-/rules/*
-!/rules/*.rules
-
-# Maintenance scripts
-!/scripts/
-/scripts/*
-!/scripts/backup.sh
-!/scripts/backup-verify.sh
-
-# Existing monitoring tools
-
-# Secrets: never commit
+# Secrets and credentials
 **/auth.json
 **/.env
 **/.env.*
-**/credentials*
-**/secrets*
+!**/.env.example
 **/*.pem
 **/*.key
-**/*.p12
-**/*.pfx
+# Local MemPalace storage
+/.mempalace/
 
-# Databases and runtime artifacts
-**/*.sqlite*
-**/*.db
-**/*.db-wal
-**/*.db-shm
-**/*.lock
-**/*.jsonl
-**/*.log
-**/*.sock
-
-# Backups and synchronization conflicts
-**/*.bak
-**/*.backup
-**/*.backup-*
-**/*\[conflicted*
-**/__pycache__/
-**/*.pyc
-**/.DS_Store
-
-# Global agent skills snapshot
-!/global-agents/
-!/global-agents/skills/
-!/global-agents/skills/**/
-
-!/global-agents/skills/**/SKILL.md
-!/global-agents/skills/**/agents/openai.yaml
-
-# Selected local development skills
-!/skills/
-/skills/*
-!/skills/systematic-debug/
-/skills/systematic-debug/*
-!/skills/systematic-debug/SKILL.md
-!/skills/tdd-feature/
-/skills/tdd-feature/*
-!/skills/tdd-feature/SKILL.md
-
-# Exclude generated metadata
-**/.DS_Store
-**/__pycache__/
-**/*.pyc
-
-!/scripts/sync-skills.sh
-
-# Standalone monitoring tools
-!/other_tools/
-/other_tools/*
-!/other_tools/audit_agent_burn.py
-!/other_tools/codex-metrics.py
-!/other_tools/codex-metrics.md
-!/other_tools/codex-watch.py
-!/other_tools/codex_telemetry.py
-
-!/patches/
-/patches/*
-!/patches/mempalace/
-/patches/mempalace/*
-!/patches/mempalace/3.12.0-pr3001.patch
-!/CODEX-WATCH.md
-
-# Canonical deployment script
-!/scripts/deploy.sh
-
-# Managed integration integrity manifest
-!/managed-integrations.json
+# MemPalace per-project files (issue #185)
+mempalace.yaml
+entities.json

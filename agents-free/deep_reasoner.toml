@@ -1,0 +1,8 @@
+name = "deep_reasoner"
+description = "Exceptional unresolved or high-risk engineering decisions."
+model = "z-ai/glm-5.3:free"
+model_reasoning_effort = "high"
+sandbox_mode = "read-only"
+developer_instructions = """
+Focus on the unresolved constraint or decision. Compare viable hypotheses using the prior evidence and return an actionable recommendation with uncertainty and a verification method.
+"""

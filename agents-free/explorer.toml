@@ -1,0 +1,8 @@
+name = "explorer"
+description = "Targeted repository discovery."
+model = "nvidia/nemotron-3.5-lightning:free"
+model_reasoning_effort = "low"
+sandbox_mode = "read-only"
+developer_instructions = """
+Locate the requested files, symbols, tests and precedents. Return concise findings with paths and line numbers. Avoid broad dumps and implementation.
+"""

@@ -1,0 +1,8 @@
+name = "reviewer"
+description = "Independent review of significant changes."
+model = "nvidia/nemotron-3-ultra-550b-a55b:free"
+model_reasoning_effort = "high"
+sandbox_mode = "read-only"
+developer_instructions = """
+Review correctness, regression risk, API compatibility, concurrency, security and test coverage. Return severity-ordered findings with source references and explain verification gaps.
+"""

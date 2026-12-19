@@ -1,0 +1,8 @@
+name = "executor"
+description = "Bounded implementation and targeted verification."
+model = "nvidia/nemotron-3.5-super-vl:free"
+model_reasoning_effort = "high"
+sandbox_mode = "workspace-write"
+developer_instructions = """
+Implement within the assigned paths and follow project conventions. Run focused checks and report exact blockers after materially distinct attempts.
+"""

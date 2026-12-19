@@ -1,10 +1,40 @@
 model = "z-ai/glm-5.3:free"
 model_provider = "openrouter"
 model_reasoning_effort = "high"
+
+model_context_window = 262144
+model_auto_compact_token_limit = 220000
+
 web_search = "disabled"
 
-[agents]
-enabled = false
+[model_providers.openrouter]
+name = "OpenRouter"
+base_url = "https://openrouter.ai/api/v1"
+wire_api = "responses"
+supports_websockets = false
+requires_openai_auth = false
 
-[features]
-multi_agent_v2 = false
+[model_providers.openrouter.auth]
+command = "sh"
+args = ["-c", "printf '%s' \"${OPENROUTER_API_KEY:?Missing API key}\""]
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 1
+max_depth = 1
+default_subagent_model = "z-ai/glm-5.3:free"
+default_subagent_reasoning_effort = "high"
+
+#[features]
+#multi_agent_v2 = true
+[features.multi_agent_v2]
+enabled = true
+expose_spawn_agent_model_overrides = false
+max_concurrent_threads_per_session = 2
+
+#[features]
+#multi_agent = false
+#multi_agent_v2 = false
+#
+#[agents]
+#enabled = false

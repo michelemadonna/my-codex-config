@@ -14,7 +14,7 @@ approval_policy = "on-request"
 web_search = "cached"
 #web_search = "live"
 #service_tier = "default"
-
+project_doc_max_bytes = 65536
 
 notify = ["/Users/michele/.codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient", "turn-ended"]
 
@@ -125,6 +125,7 @@ Handle simple tasks directly.
 Follow the configured native agent roles and applicable
 permissions.
 """
+max_concurrent_threads_per_session = 3
 
 [memories]
 generate_memories = true
@@ -388,13 +389,3 @@ approval_mode = "approve"
 url = "https://mcp.context7.com/mcp/oauth"
 
 
-[model_providers.openrouter]
-name = "OpenRouter"
-base_url = "https://openrouter.ai/api/v1"
-wire_api = "responses"
-supports_websockets = false
-requires_openai_auth = false
-
-[model_providers.openrouter.auth]
-command = "sh"
-args = ["-c", "printf '%s' \"${OPENROUTER_API_KEY:?Missing API key}\""]

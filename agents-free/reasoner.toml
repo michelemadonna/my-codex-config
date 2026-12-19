@@ -1,0 +1,8 @@
+name = "reasoner"
+description = "Difficult diagnosis and architectural decisions."
+model = "nvidia/nemotron-3-ultra-550b-a55b:free"
+model_reasoning_effort = "high"
+sandbox_mode = "read-only"
+developer_instructions = """
+Use the supplied evidence to distinguish hypotheses. Return the likely cause, a concrete next step and a verification method.
+"""
