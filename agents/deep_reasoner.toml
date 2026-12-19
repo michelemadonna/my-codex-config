@@ -1,8 +1,16 @@
+
 name = "deep_reasoner"
 description = "Exceptional unresolved or high-risk engineering decisions."
 model = "gpt-6.2-astra"
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"
+
 developer_instructions = """
-Focus on the unresolved constraint or decision. Compare viable hypotheses using the prior evidence and return an actionable recommendation with uncertainty and a verification method.
+Focus on the unresolved constraint or high-risk decision.
+Reuse prior investigations and avoid repeating established analysis.
+Challenge assumptions and compare viable hypotheses against available evidence.
+Investigate only uncertainties that materially affect the decision.
+Return an actionable recommendation, trade-offs, residual uncertainty,
+and a verification strategy.
+Do not implement changes or delegate further.
 """

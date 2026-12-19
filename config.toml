@@ -15,8 +15,11 @@ web_search = "cached"
 #web_search = "live"
 #service_tier = "default"
 project_doc_max_bytes = 65536
+model_auto_compact_token_limit = 100000
+model_auto_compact_token_limit_scope = "total"
 
-notify = ["/Users/michele/.codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient", "turn-ended"]
+[sandbox_workspace_write]
+network_access = true
 
 [agents]
 enabled = true
@@ -37,13 +40,54 @@ config_file = "agents/reviewer.toml"
 description = "Difficult diagnosis and architectural decisions."
 config_file = "agents/reasoner.toml"
 
+[agents.executor]
+description = "Bounded implementation and targeted verification."
+config_file = "agents/executor.toml"
+
+[agents.advanced_executor]
+config_file = "agents/advanced_executor.toml"
+description = "Complex implementation and recovery after failed verification."
+
+[agents.deep_reasoner]
+config_file = "agents/deep_reasoner.toml"
+description = "Exceptional unresolved or high-risk engineering decisions."
+
 [agents.offsec]
 description = "Specialized authorized security assessments."
 config_file = "agents/offsec.toml"
 
-[agents.executor]
-description = "Bounded implementation and targeted verification."
-config_file = "agents/executor.toml"
+[features]
+code_mode = false
+memories = true
+js_repl = false
+hooks = true
+
+[features.multi_agent_v2]
+enabled = true
+multi_agent_mode_hint_text = """
+Handle lightweight tasks directly.
+Delegate substantial work when specialization, parallelism,
+or independent review materially improves the result.
+Use the least resource-intensive suitable configured role.
+Avoid redundant delegation, inherited history, and polling.
+Follow applicable AGENTS.md policies and runtime constraints.
+"""
+max_concurrent_threads_per_session = 3
+
+[memories]
+generate_memories = true
+use_memories = true
+
+
+[tui]
+status_line = ["model-with-reasoning", "current-dir", "git-branch", "branch-changes", "run-state", "permissions", "approval-mode", "context-remaining", "five-hour-limit", "weekly-limit", "task-progress"]
+status_line_use_colors = true
+terminal_title = ["activity", "project-name", "run-state", "git-branch", "weekly-limit", "model-with-reasoning", "task-progress"]
+
+[tui.presets.1]
+input = "Delegate to offsec. Use the MCP Kali or via ssh root@kali.local."
+label = "Offsec - MCP Kali"
+
 
 #MPC Server
 [mcp_servers.kali]
@@ -55,8 +99,6 @@ args = [
     "root@kali.local",
     "mcp-server"
 ]
-
-
 startup_timeout_sec = 30
 tool_timeout_sec = 3000
 
@@ -66,326 +108,6 @@ approval_mode = "approve"
 [mcp_servers.kali.tools.nmap_scan]
 approval_mode = "approve"
 
-[mcp_servers.node_repl]
-args = []
-command = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl"
-env_vars = ["BROWSER_USE_ACCESS_EXECUTOR_ID", "BROWSER_USE_ACCESS_PIPE_PATH", "BROWSER_USE_ACCESS_VERIFYING_IDENTITY", "CODEX_APP_RUNTIME_CLI_PATH"]
-startup_timeout_sec = 120
 
-[mcp_servers.node_repl.env]
-NODE_REPL_NATIVE_PIPE_CONNECT_TIMEOUT_MS = "1000"
-NODE_REPL_NODE_MODULE_DIRS = "/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules"
-NODE_REPL_NODE_PATH = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node"
-NODE_REPL_TRUSTED_CODE_PATHS = "/Users/michele/.codex:/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules"
-CODEX_HOME = "/Users/michele/.codex"
-BROWSER_USE_AVAILABLE_BACKENDS = "chrome,iab,mcpapps"
-BROWSER_USE_TINYSKY_ENABLED = "1"
-NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
-NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
-NODE_REPL_INSTRUCTIONS_USE_CASE_COMPUTER_USE = ""
-BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
-BROWSER_USE_CODEX_APP_VERSION = "26.1209.41427"
-NODE_REPL_TRUSTED_SERVICES = '{"browser":"/Users/michele/.codex/plugins/cache/openai-bundled/browser/26.1209.41427/scripts/browser-service.mjs","sky":"@oai/sky/service"}'
-SKY_CUA_SERVICE_PATH = "/Users/michele/.codex/computer-use/Codex Computer Use.app"
-CODEX_CLI_PATH = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
-NODE_REPL_LAZY_TRUSTED_WORKER = "0"
-SKY_ENABLE_AUDIO = "1"
-NODE_REPL_ENABLE_AUDIO = "1"
-SKY_AUDIO_MODEL_ALLOWLIST = '["gpt-6.3-astra"]'
-
-[mcp_servers.code-review-graph]
-command = "/Users/michele/.local/bin/code-review-graph"
-args = ["serve", "--auto-watch"]
-env_vars = ["CRG_HOME"]
-
-[mcp_servers.code-review-graph.env]
-CRG_TOOLS = "build_or_update_graph_tool,get_minimal_context_tool,get_impact_radius_tool,query_graph_tool,get_review_context_tool,list_graph_stats_tool,find_large_functions_tool,list_flows_tool,get_flow_tool,get_affected_flows_tool,list_communities_tool,get_community_tool,get_architecture_overview_tool,detect_changes_tool,refactor_tool,get_hub_nodes_tool,get_bridge_nodes_tool,traverse_graph_tool"
-
-[desktop]
-conversationDetailMode = "STEPS_COMMANDS"
-preventSleepWhileRunning = true
-show-context-window-usage = true
-agent-usage-reset-enabled = false
-migratedFollowUpQueueToSteer = true
-
-[features]
-code_mode = false
-memories = true
-js_repl = false
-hooks = true
-
-[features.multi_agent_v2]
-enabled = true
-multi_agent_mode_hint_text = """
-Use native subagents proactively for substantial tasks
-when specialization, parallel execution or independent
-review improves the result.
-
-Handle simple tasks directly.
-Follow the configured native agent roles and applicable
-permissions.
-"""
-max_concurrent_threads_per_session = 3
-
-[memories]
-generate_memories = true
-use_memories = true
-
-[projects."/Users/michele/Developer/ubuntu-btrfs-on-root"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Documents/Codex/2026-08-18/referenced-chatgpt-conversation-this-is-an"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/dotfiles-next"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/zsh4u-home"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Documents/Codex/2026-08-24/ho"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/z4u-next/.dotfiles"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/z4u-next"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Documents/Codex/2026-08-25/crea-un-installer-per-la-mia"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/michelemadonna@github/dotfiles-next"]
-trust_level = "trusted"
-
-[projects."/Users/michele"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/michelemadonna@github/ubuntu-btrfs-on-root"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Documents/Codex/2026-09-01/referenced-chatgpt-conversation-this-is-an"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Documents/Codex/2026-09-01/fai"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/michelemadonna@github/my-mac"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/michelemadonna@github/noty"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Documents/Codex/2026-09-03/referenced-chatgpt-conversation-this-is-an"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/michelemadonna@github/pi-tail-bt-howto"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Documents/Codex/2026-09-10/referenced-chatgpt-conversation-this-is-an"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/stratocyberlab"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/michelemadonna@github/Claude-Red"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/michelemadonna@github/kali-docker-lab"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/michelemadonna@github/dotfiles-next2"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/nihon77@github/AnimeHub"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/michelemadonna@github/lig"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/michelemadonna@github/dotfiles-antidote/.dotfiles"]
-trust_level = "trusted"
-
-[projects."/Users/michele/.codex"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/michelemadonna@github/opencode"]
-trust_level = "trusted"
-
-[projects."/Users/michele/Developer/mempalace-acceptance.DrWW9i"]
-trust_level = "trusted"
-
-[marketplaces.openai-bundled]
-source_type = "local"
-source = "/Users/michele/.codex/.tmp/bundled-marketplaces/openai-bundled"
-
-[marketplaces.openai-primary-runtime]
-source_type = "local"
-source = "/Users/michele/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime"
-
-[marketplaces.mempalace]
-source_type = "git"
-source = "https://github.com/MemPalace/mempalace.git"
-
-[marketplaces.context-mode]
-source_type = "git"
-source = "https://github.com/mksglu/context-mode.git"
-
-[plugins."browser@openai-bundled"]
-enabled = true
-
-[plugins."visualize@openai-bundled"]
-enabled = true
-
-[plugins."codex-app-tools@openai-bundled"]
-enabled = true
-
-[plugins."documents@openai-primary-runtime"]
-enabled = true
-
-[plugins."pdf@openai-primary-runtime"]
-enabled = true
-
-[plugins."spreadsheets@openai-primary-runtime"]
-enabled = true
-
-[plugins."presentations@openai-primary-runtime"]
-enabled = true
-
-[plugins."template-creator@openai-primary-runtime"]
-enabled = true
-
-[plugins."unified-computer-use@openai-bundled"]
-enabled = true
-
-[plugins."chrome@openai-bundled"]
-enabled = true
-
-[plugins."computer-use@openai-bundled"]
-enabled = true
-
-[plugins."mempalace@mempalace"]
-enabled = true
-
-[plugins."context-mode@context-mode"]
-enabled = true
-
-[shell_environment_policy.set]
-NODE_REPL_TRUSTED_BROWSER_CLIENT_SHA256S = "9230e2bd8b24b7ac7a0ba6774c64bf0d78ecdabbdd91d0ed627b02a587bae2df"
-
-[tui]
-status_line = ["model-with-reasoning", "current-dir", "git-branch", "branch-changes", "run-state", "permissions", "approval-mode", "context-remaining", "five-hour-limit", "weekly-limit", "task-progress"]
-status_line_use_colors = true
-screen_reader_detection_done = true
-terminal_title = ["activity", "project-name", "run-state", "git-branch", "weekly-limit", "model-with-reasoning", "task-progress"]
-
-[tui.presets.1]
-input = "Delegate to offsec. Use the MCP Kali or via ssh root@kali.local."
-label = "Offsec - MCP Kali"
-
-[tui.model_availability_nux]
-"gpt-6.1-sol" = 4
-
-[sandbox_workspace_write]
-network_access = true
-writable_roots = ["/Users/michele/Library/Application Support/rtk"]
-
-[hooks.state]
-
-[hooks.state."/Users/michele/.codex/hooks.json:pre_tool_use:0:0"]
-trusted_hash = "sha256:be6c6fcb2978ea348dd05101efed0afcf00efcbfb5d7e78949108142c875a77d"
-
-[hooks.state."/Users/michele/.codex/hooks.json:pre_tool_use:1:0"]
-trusted_hash = "sha256:3cbe0af32a523a90fc8204c3214e10b73150ee4683ef58d781860380c764411b"
-
-[hooks.state."/Users/michele/.codex/hooks.json:pre_tool_use:2:0"]
-trusted_hash = "sha256:3cbe0af32a523a90fc8204c3214e10b73150ee4683ef58d781860380c764411b"
-
-[hooks.state."/Users/michele/.codex/hooks.json:post_tool_use:0:0"]
-trusted_hash = "sha256:8b9a8efc7ac9cbd03268f8d27d3709699db009c7d1cf4535748271fb23163e59"
-
-[hooks.state."/Users/michele/.codex/hooks.json:pre_compact:0:0"]
-trusted_hash = "sha256:9e2b01f5440a94a0066e232ad9c9f1b2cd222270b1a9cce155db167fe530164e"
-
-[hooks.state."/Users/michele/.codex/hooks.json:pre_compact:1:0"]
-trusted_hash = "sha256:1f647821c1b2d16b397ca09bb1c76c71f74b04e8e13abf4abcd044a1ae82e0f7"
-
-[hooks.state."/Users/michele/.codex/hooks.json:post_compact:0:0"]
-trusted_hash = "sha256:53280fbd74d122ef0607f320dacf407b21cba0e448f2cf5982c6d5b1074933c8"
-
-[hooks.state."/Users/michele/.codex/hooks.json:session_start:0:0"]
-trusted_hash = "sha256:481fb26762d7a59d968deb3e5a5757bde9d51a958cb5778f0b9653a3565c9fbc"
-
-[hooks.state."/Users/michele/.codex/hooks.json:session_start:1:0"]
-trusted_hash = "sha256:d9076a8a6b62fdbe15c2e37219be2e64d5b0dbc80f48886221ffaca900639f2e"
-
-[hooks.state."/Users/michele/.codex/hooks.json:session_start:2:0"]
-trusted_hash = "sha256:7af8fe84391771f4cc7c6feeb853d7aacaecf14a367f04e32916ca2e00b602af"
-
-[hooks.state."/Users/michele/.codex/hooks.json:session_start:3:0"]
-trusted_hash = "sha256:392a61a090ba7d6aab6ab0fb0f82f3df3d6a380ee81f60f00af3bd42025d51a9"
-
-[hooks.state."/Users/michele/.codex/hooks.json:session_end:0:0"]
-trusted_hash = "sha256:936a2ed023266d0afe9cdfc399cca2b5177bf03872ca0e0133aed4ca24a01e59"
-
-[hooks.state."/Users/michele/.codex/hooks.json:session_end:1:0"]
-trusted_hash = "sha256:d33fec4ed311bf82be9a835d07427b448c905dd4ee4a8c4882a1c81b24cf4987"
-
-[hooks.state."/Users/michele/.codex/hooks.json:user_prompt_submit:0:0"]
-trusted_hash = "sha256:7dad485bff03732c49ada8ea14bd90d79324a66dbcaad71c1a2d30e453a99d39"
-
-[hooks.state."/Users/michele/.codex/hooks.json:user_prompt_submit:1:0"]
-trusted_hash = "sha256:61bc468420addc4d83d288a4311e1409cc89cbbd9f44fec2e1039512d20fab86"
-
-[hooks.state."/Users/michele/.codex/hooks.json:stop:0:0"]
-trusted_hash = "sha256:0fc267ee26536c681674438c3cc11c5a452b2b202726882b63a15285e2464cc6"
-
-[hooks.state."context-mode@context-mode:.codex-plugin/hooks.json:pre_tool_use:0:0"]
-trusted_hash = "sha256:9b85e297ad70747b368c22e9c4e34281800709512705e3661c97cd3e721f9e22"
-trusted_content_hash = "sha256:2867641db61a6fba4893be285116f58474a2af3d43cad118f62ae5fd4e9345d4"
-
-[hooks.state."context-mode@context-mode:.codex-plugin/hooks.json:post_tool_use:0:0"]
-trusted_hash = "sha256:5c9b252fba4884901034c3c1593e56cc1833efaf23cb24d0cde47974e2b94bff"
-trusted_content_hash = "sha256:2867641db61a6fba4893be285116f58474a2af3d43cad118f62ae5fd4e9345d4"
-
-[hooks.state."context-mode@context-mode:.codex-plugin/hooks.json:session_start:0:0"]
-trusted_hash = "sha256:36fd81896ba86e6dcc421f18e29c7a6c09bc76c2ee7562ede426dfb92e9dcf10"
-trusted_content_hash = "sha256:2867641db61a6fba4893be285116f58474a2af3d43cad118f62ae5fd4e9345d4"
-
-[hooks.state."context-mode@context-mode:.codex-plugin/hooks.json:user_prompt_submit:0:0"]
-trusted_hash = "sha256:7d2143376a6f28c939b711bde2e99125e2387e1a6a2a95da069df2324daf602e"
-trusted_content_hash = "sha256:2867641db61a6fba4893be285116f58474a2af3d43cad118f62ae5fd4e9345d4"
-
-[agents.advanced_executor]
-config_file = "agents/advanced_executor.toml"
-description = "Complex implementation and recovery after failed verification."
-
-[agents.deep_reasoner]
-config_file = "agents/deep_reasoner.toml"
-description = "Exceptional unresolved or high-risk engineering decisions."
-
-[mcp_servers.serena]
-command = "/Users/michele/.local/bin/serena"
-args = ["start-mcp-server", "--context=codex", "--project-from-cwd"]
-env_vars = ["UV_PYTHON_SEARCH_PATH"]
-
-[mcp_servers.serena.env]
-SERENA_HOME = "/Users/michele/.local/share/serena"
-
-[mcp_servers.serena.tools.serena_repl]
-approval_mode = "approve"
-
-[mcp_servers.semble]
-command = "/Users/michele/.local/bin/semble"
-env_vars = ["SEMBLE_CACHE_LOCATION"]
-
-[mcp_servers.semble.tools.search]
-approval_mode = "approve"
-
-[mcp_servers.semble.tools.find_related]
-approval_mode = "approve"
-
-[mcp_servers.context7]
-url = "https://mcp.context7.com/mcp/oauth"
 
 
