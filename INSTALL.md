@@ -1855,6 +1855,50 @@ Reference:
 - https://github.com/MemPalace/mempalace/pull/3001
 - https://github.com/MemPalace/mempalace/commit/8e7f6ead3975200597dbe551f751ad57bff2e98a
 
+#### Plugin-scoped MCP server configuration
+
+Codex supports individual enablement and tool policies for plugin-provided MCP servers through the user configuration.
+
+Keep the MemPalace plugin enabled while disabling its bundled Full MCP server using:
+
+```toml
+[plugins."<plugin-id>".mcp_servers.<server-id>]
+enabled = false
+```
+
+Resolve the exact plugin identifier and bundled MCP server name from the installed plugin and marketplace manifests.
+
+Register the standalone Light MCP server separately, using the locally installed MemPalace executable.
+
+Expose only the following tools:
+
+- `palace_query`
+- `palace_exec`
+- `palace_coordinate`
+
+Preserve plugin-provided skills and lifecycle hooks.
+
+Do not modify plugin manifests, cached plugin files or upstream implementation files.
+
+Apply this configuration automatically in both Latest and Pinned installation modes.
+
+Verify that:
+
+- The MemPalace plugin remains enabled.
+- The bundled Full MCP server is disabled.
+- The standalone Light MCP server is operational.
+- Exactly the three intended MCP tools are exposed.
+- Plugin-provided skills remain discoverable.
+- Required lifecycle hooks remain registered and trusted.
+
+Validate the effective runtime configuration rather than relying exclusively on TOML syntax or standalone MCP registration listings.
+
+Fail explicitly if the selected Codex or MemPalace version does not support the intended configuration.
+
+Reference:
+
+https://developers.openai.com/plugins/build/plugins
+
 #### Codex integration
 
 Preserve the native plugin skills and lifecycle hooks.
