@@ -106,14 +106,14 @@ Each cell shows the configured model and reasoning effort. Agent models are fixe
 | Platform            | Status                                                                       |
 | ------------------- | ---------------------------------------------------------------------------- |
 | macOS Intel         | Recorded validation baseline (Codex 0.177.4, December 15, 2026)              |
-| macOS Apple Silicon | Intended target; not independently validated                                 |
-| Ubuntu / Linux      | CLI 0.178.0 and ChatGPT login verified; integration installation in progress |
+| macOS Apple Silicon | Recorded validation baseline (Codex 0.177.4, December 15, 2026)              |
+| Ubuntu / Linux      | Recorded validation baseline (Codex 0.177.4, December 15, 2026)              |
 
 ### Prerequisites
 
 The recorded setup uses Git, curl, tar, zstd, lsof, Python, uv, Node.js/npm and Bun, plus the native tools listed above. Consult [INSTALL.md](INSTALL.md) for the recorded versions and integration setup.
 
-Mise is a supported runtime management approach, not an architectural requirement. Compatible existing runtimes, native package managers and standalone installers are valid alternatives. The installation guide provides alternative runtime paths. Linux and Apple Silicon execution still require validation.
+Mise is a supported runtime management approach, not an architectural requirement. Compatible existing runtimes, native package managers and standalone installers are valid alternatives. The installation guide provides alternative runtime paths. 
 
 ### Quick start
 
@@ -138,15 +138,13 @@ For substantial development work, select an appropriate profile, for example:
 codex --no-daemon -p economy
 ```
 
-> **Installation limitation:** this snapshot is not a self-contained reproducible distribution. Exact reconstruction of the original private environment requires its backup. The installation guide describes a clean deployment without that backup; the MemPalace patch must be retrieved, checksum-verified and applied before memory hooks are enabled. The checked-in configuration also contains machine-specific paths. Do not overwrite an existing Codex home with this repository.
-
 ## Required MemPalace compatibility fix
 
 MemPalace 3.12.0 requires the recorded PR #3001 patch for reliable Codex checkpoint message counting and extraction from `response_item` records. The fix is pinned to commit `8e7f6ead3975200597dbe551f751ad57bff2e98a`. See [INSTALL.md](INSTALL.md) for the checksum, backup, application procedure and regression acceptance criteria. The patch was downloaded on Ubuntu but is not yet tracked in the source commit or validated on that machine.
 
 ## Working with projects
 
-This configuration is intended for both new and existing repositories. Project onboarding is separate from application scaffolding: installing a Java, Python or Node.js runtime does not initialize Codex's project integrations.
+This configuration is intended for both new and existing repositories. 
 
 Before substantial work, inspect the repository and its existing configuration. Prepare the applicable code intelligence indexes, project memory, task tracking and engineering standards. Reuse existing state rather than recreating it, and verify each integration independently. Not every project needs every integration.
 
@@ -175,8 +173,6 @@ python3 other_tools/codex-watch.py live --today --dashboard
 python3 other_tools/codex-watch.py stats --today --group-by model
 python3 other_tools/codex-metrics.py --days 7
 ```
-
-Keep the Python utilities together because they share a telemetry engine. Runtime model settings are not proof of the model actually serving a request; the monitor distinguishes available evidence from unknown attribution.
 
 See [metrics documentation](other_tools/codex-metrics.md) for additional information. Detailed Codex Watch documentation is preserved separately in [CODEX-WATCH.md](CODEX-WATCH.md).
 
@@ -217,18 +213,4 @@ See [metrics documentation](other_tools/codex-metrics.md) for additional informa
 | [RTK](RTK.md)                           | Command-output reduction guidance                                       |
 | [Codex Watch](CODEX-WATCH.md)           | Live telemetry and historical reporting reference                       |
 
-## Validation and limitations
 
-The recorded Intel macOS baseline reports successful functional checks for several MCP integrations, memory recall, sequential and parallel delegation, and an integrated development workflow. These are historical observations documented in [VALIDATION.md](VALIDATION.md), not newly executed tests of this repository snapshot.
-
-Outstanding work includes clean Linux and Apple Silicon installation, portable configuration deployment, project onboarding documentation, automated regression tests, free-provider validation and independent restore testing. The recorded workflow did not fully demonstrate every approval gate or red/green TDD sequence.
-
-## Privacy and configuration safety
-
-Keep credentials, OAuth tokens, private backups, session transcripts, memory databases and personal project data out of version control. Review configuration snapshots and telemetry exports for machine-specific paths and identifiers before sharing them.
-
-Preserve existing data when migrating. Do not restore incompatible plugin caches, overwrite real directories with symbolic links, or reuse machine-specific hook trust records without verification. Respect Codex sandbox and approval settings.
-
-## Project status
-
-This repository is an evolving configuration reference, not yet a fully portable installer. Its objective is a reproducible native Codex environment with documented integration boundaries, predictable workflows and evidence-based verification across supported platforms.

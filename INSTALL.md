@@ -1,259 +1,759 @@
-# Installation
+# Codex Harness Installation Guide
 
-This guide describes a clean installation of the native Codex configuration in this repository. The repository is the source of truth for configuration; backups are for recovering machine-specific state and historical data.
+## Introduction
 
-## 1. Supported platforms and validation status
+This guide describes the installation of the Codex harness and its supporting tools.
 
-Target platforms: macOS Intel and Apple Silicon, Linux x86_64 and ARM64. Use the same Bash procedures on all four targets. Homebrew and mise are optional, not mandatory. Do not run installation as root.
+### Supported platforms
 
-The December 18, 2026 installation on Ubuntu 26 x86_64 validated deployment, idempotence, managed integration snapshots, runtime configuration, and RTK standalone tests. Full Codex integration tests, OAuth on this installation, rollback testing and the other target architectures remain to be validated. The earlier macOS Intel baseline used Codex 0.177.4; the current Linux baseline uses 0.178.0.
+- macOS on Intel (x86_64) and Apple Silicon (arm64).
+- Ubuntu Linux 26.04.
 
-No external Codex harness, OpenCodex, OMX, Basic Memory, CodeGraph, Bun or standalone Dolt is required. OffSec is a placeholder, not a working integration.
+### Installation modes
 
-## 2. Versions and environment
+Choose one mode before proceeding:
 
-| Component | Baseline |
-|---|---|
-| Codex CLI | 0.178.0 |
-| Python for MemPalace | 3.12.16 |
-| Python for other tools | 3.13.18 |
-| Node.js | 22.22.1 |
-| uv | 0.13.17 |
-| MemPalace | 3.12.0 + PR #3001 |
-| Serena | 2.1.0 |
-| Semble | 0.9.1, MCP extra |
-| Code Review Graph | 2.4.0, communities extra |
-| RTK | 1.3.0 |
-| Beads | 1.4.0 |
-| Superpowers plugin | 7.1.0 |
-| MemPalace plugin | 3.12.0 |
-| Context Mode plugin | 2.2.21 |
-| Context7 setup CLI (snapshot audit only) | 0.13.5 |
-| Agent OS | e892e61d322759165e7d9173e92c1010406c9f4d |
+- **Latest:** install the latest stable version available through the preferred supported installation method.
+- **Pinned:** install the exact versions, extras, patches and Git revisions specified in `harness-tools-version.txt`.
 
-Install Git, curl, Bash, tar, gzip, zstd, lsof, Node/npm and uv through trusted platform-specific channels. Install Python versions through uv, mise or another compatible manager. Ensure native build tools are available when required by optional language servers. Node and uv versions above are observed baselines, not enforced by the commands below. Marketplace commands may resolve newer plugin versions; compare the installed versions before deployment.
+Codex CLI is always installed at the latest stable upstream version, regardless of mode. System runtimes and their package managers use platform packages. Tool-specific Python runtimes always use the latest stable patch release in the required minor series (3.12 or 3.13), regardless of mode.
 
-Clone the repository into a development directory of your choice. Run subsequent repository-relative commands from its root. Set the following environment in your shell startup configuration as appropriate; do not overwrite existing XDG preferences.
+In pinned mode, for components subject to pinning, use a platform package manager only if it can provide the required version. Otherwise, use an official installation method that supports the exact version. Stop if the required version cannot be installed; never silently substitute another version.
 
-```bash
-export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
-export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
-export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
-export PATH="$HOME/.local/bin:$PATH"
-mkdir -p "$HOME/.local/bin" "$HOME/.local/lib/node_modules" \
-  "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
+### Installation policy
+
+Always prefer platform package managers for language runtimes and their associated package managers and version managers (for example, Python, pip, Node.js and nvm), whenever the required component is available in their catalogs:
+
+- Ubuntu: APT.
+- macOS: Homebrew or MacPorts, according to availability. Use the existing package manager when it provides the required component. Do not install duplicate packages through both managers.
+
+Apply the same preference to Codex CLI. If a component is unavailable through the platform package managers, follow its official installation procedure.
+
+For other harness tools, use npm, uv, Bun, pipx or official installation scripts. Prefer the official script when explicitly recommended by the tool's official installation documentation. If a tool is unavailable through npm, pipx, Bun or uv, use its official installation script. If no such script exists, stop and consult the official documentation.
+
+When mise is available, prefer Python runtimes managed by mise for uv-based tools. Select the required interpreter explicitly using `--python "$(mise where python@VERSION)/bin/python"` after installing the required version with mise. Otherwise, use `uv python install VERSION` and select that version with `--python VERSION`. Replace `VERSION` with `3.12` for MemPalace or `3.13` for the other Python-based harness tools, regardless of installation mode.
+
+## Prerequisites
+
+The following tools must be available before proceeding:
+
+- Git
+- curl
+- rsync
+- APT on Ubuntu, or Homebrew or MacPorts on macOS
+- A local clone of this repo
+
+Install missing prerequisites using the applicable platform package manager:
+
+**Ubuntu**
+
+```sh
+sudo apt update && sudo apt install -y git curl rsync
 ```
 
-Ensure the PATH is also available to Codex and non-interactive child processes. If using a personal npm prefix, create its `lib/node_modules` directory before running npm/npx. Do not force a new npm prefix over an existing working setup.
+**macOS (Homebrew)**
 
-## 3. Preserve existing state
-
-For an existing installation, close Codex sessions and stop processes using its databases before taking a consistent backup. Follow [RESTORE.md](RESTORE.md). Preserve authentication, sessions, archived sessions, attachments, generated images, memories, memories_v2, history.jsonl, session_index.jsonl and all SQLite databases. Preserve plugin state and external tool data. Never copy live SQLite databases without their associated state or delete WAL/SHM files while processes are active. Use SQLite backup and integrity checks where appropriate.
-
-Keep the Git checkout separate from `~/.codex`. Do not delete the runtime directory or replace it with a clone. On a migration, archive conflicting legacy configuration before deploying; retain authentication and historical data. Do not remove unrelated desktop plugins or runtime packages.
-
-## 4. Codex CLI and Python tools
-
-If Codex is already installed and authenticated, keep the working installation. For a fresh CLI installation, use the official npm package at the baseline version if available. The desktop application is optional.
-
-```bash
-npm install -g @openai/codex@0.178.0
-codex --version
-codex login
-codex login status
+```sh
+brew install git curl rsync
 ```
 
-For headless authentication use `codex login --device-auth` instead of `codex login`. Avoid competing CLI installations. Never commit credentials.
+**macOS (MacPorts)**
 
-Install the Python runtimes if not already available (`uv python install 3.12.16 3.13.18` is one option). Then install the pinned tools:
-
-```bash
-bash <<'BASH'
-set -euo pipefail
-P12="$(uv python find 3.12.16)"
-P13="$(uv python find 3.13.18)"
-uv tool install --no-python-downloads --python "$P12" 'mempalace==3.12.0'
-uv tool install --no-python-downloads --python "$P13" 'serena-agent==2.1.0'
-uv tool install --no-python-downloads --python "$P13" 'semble[mcp]==0.9.1'
-uv tool install --no-python-downloads --python "$P13" 'code-review-graph[communities]==2.4.0'
-uv tool list
-BASH
+```sh
+sudo port install git curl rsync
 ```
 
-Do not reinstall a patched MemPalace environment unnecessarily. If upgrading or reinstalling, reassess and reapply the patch only if applicable.
+## Codex verification and backup
 
-## 5. MemPalace checkpoint compatibility patch
+### 1. Check the installed Codex version
 
-MemPalace 3.12.0 requires the archived patch from [PR #3001](https://github.com/MemPalace/mempalace/pull/3001), commit `8e7f6ead3975200597dbe551f751ad57bff2e98a`. It corrects Codex rollout handling when user messages are represented by `response_item` records, preserves canonical event handling, excludes injected/system/subagent-parent content and protects checkpoint acknowledgement and duplicate handling. Without it, automatic mining/checkpointing can miss genuine user turns.
+Run the following block from the root of this repo. Read the baseline from the file rather than hard-coding it. The baseline is informational. A newer version is acceptable in either mode. Upgrade older installations after backup.
 
-Run from the repository root. Stop active MemPalace consumers first. The patch is version-specific and must not be blindly applied to newer releases.
-
-```bash
-bash <<'BASH'
-set -euo pipefail
-umask 077
-PATCH="$PWD/patches/mempalace/3.12.0-pr3001.patch"
-PY="$(uv tool dir)/mempalace/bin/python"
-EXPECTED=249b1f10655b408feea46d03362ac6244089caf9a5457e86b6ad90d4317fea40
-"$PY" - "$PATCH" "$EXPECTED" <<'PY'
-import hashlib, sys
-from pathlib import Path
-from importlib.metadata import version
-assert version('mempalace') == '3.12.0'
-assert hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest() == sys.argv[2]
-PY
-PKG="$("$PY" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
-BACKUP="${XDG_STATE_HOME:-$HOME/.local/state}/ai-backups/mempalace/pr3001-$(date +%Y%m%d-%H%M%S)-$$"
-mkdir -p "$BACKUP"
-cp -p "$PKG/mempalace/hooks_cli.py" "$BACKUP/"
-cp "$PATCH" "$BACKUP/"
-(cd "$BACKUP"; git apply --include='tests/test_codex_checkpoint_response_items.py' "$PATCH")
-cd "$PKG"
-if git apply --reverse --check --include=mempalace/hooks_cli.py "$PATCH"; then
-  echo 'Patch already applied'
-else
-  git apply --check --include=mempalace/hooks_cli.py "$PATCH"
-  git apply --include=mempalace/hooks_cli.py "$PATCH"
-fi
-# Install test-only dependencies outside the actual tool environment.
-if ! uv pip install --python "$PY" --target "$BACKUP/test-deps" pytest || \
-   ! PYTHONPATH="$BACKUP/test-deps" "$PY" -m pytest -v "$BACKUP/tests/test_codex_checkpoint_response_items.py"; then
-  cp -p "$BACKUP/hooks_cli.py" "$PKG/mempalace/hooks_cli.py"
-  echo 'ERROR: Regression test failed; original file restored' >&2
-  exit 1
-fi
-git apply --reverse --check --include=mempalace/hooks_cli.py "$PATCH"
-echo "PASS: Patch verified; backup: $BACKUP"
-BASH
-```
-
-The Linux installation reported a successful patch and regression test run. The test invocation above explicitly uses the installed tool interpreter; this revised invocation still needs execution on the target. Preserve the patch in Git and never include private session data in regression fixtures.
-
-## 6. Native binaries: RTK and Beads
-
-Install official release binaries into `~/.local/bin`, without a mandatory package manager or standalone Dolt. The following architecture selection and release checksums cover all four target platforms. Linux x86_64 was executed successfully.
-
-```bash
-bash <<'BASH'
-set -euo pipefail
-case "$(uname -s):$(uname -m)" in
- Linux:x86_64) R=rtk-x86_64-unknown-linux-musl; RS=cdef84131115926a1a9c42aa4ec24cdadfac430d757f90424d3c07876aa83163; B=beads_1.4.0_linux_amd64; BS=aa15ed0645ad56ccccfb152d636c88877a3b8715c5c0c4a517da72dab0b81c5d;;
- Linux:aarch64|Linux:arm64) R=rtk-aarch64-unknown-linux-musl; RS=82c3f2e3e60dc11f7e2c55656ca262fd52108ebe521f5cd3cae90c6a17691dc9; B=beads_1.4.0_linux_arm64; BS=aeeb3adf3bec5d6d85a682d6e45db42f674d0f874e4dd17b8cc75047dd233ad0;;
- Darwin:x86_64) R=rtk-x86_64-apple-darwin; RS=c60a043078b119053d9ddad781778007f1483e78e567900a3218dc5a48b6ee2f; B=beads_1.4.0_darwin_amd64; BS=bbf73cc13c9c40ab5a298c47ad61166e36855b331689021ff25a10d4b22944d5;;
- Darwin:arm64) R=rtk-aarch64-apple-darwin; RS=f815ede4d19294150fb4d5cd6be337a2007ac621b8d3f669f5c9dce7996ef134; B=beads_1.4.0_darwin_arm64; BS=2bb68c65ba44767c92c8958ad75faab36b0586da00825430c7fb0af252720039;;
- *) echo 'Unsupported platform' >&2; exit 1;;
-esac
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-mkdir -p "$HOME/.local/bin"
-fetch() {
-  local name="$1" url="$2" sha="$3" version="$4" actual binary
-  if command -v "$name" >/dev/null 2>&1; then
-    if "$name" --version | grep -F "$version"; then return; fi
-    echo "Conflicting installed binary: $name" >&2; return 1
+```sh
+(
+  set -eu
+  baseline=$(awk -F '|' '$2 ~ /^[[:space:]]*Codex CLI[[:space:]]*$/ {gsub(/[[:space:]]/, "", $3); print $3}' harness-tools-version.txt)
+  if ! printf '%s\n' "$baseline" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+    echo 'Invalid or missing Codex baseline. Stop.' >&2
+    exit 1
   fi
-  mkdir -p "$T/$name/extracted"
-  curl -fL --retry 3 "$url" -o "$T/$name/archive.tar.gz"
-  if command -v sha256sum >/dev/null; then
-    actual="$(sha256sum "$T/$name/archive.tar.gz" | awk '{print $1}')"
+  printf 'Required baseline: %s\n' "$baseline"
+  if ! command -v codex >/dev/null 2>&1; then
+    echo 'Codex is not installed. Installation is deferred to a later step.'
+    exit 0
+  fi
+  installed=$(codex --version | awk '{print $NF}')
+  printf 'Installed version: %s\n' "$installed"
+  if ! printf '%s\n' "$installed" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+    echo 'Unrecognized version format. Stop for manual verification.' >&2
+    exit 1
+  fi
+  relation=$(awk -v a="$installed" -v b="$baseline" 'BEGIN {split(a,x,"."); split(b,y,"."); for(i=1;i<=3;i++){if(x[i]+0<y[i]+0){print "older";exit} if(x[i]+0>y[i]+0){print "newer";exit}} print "equal"}')
+  case "$relation" in
+    older) echo 'Installed version is below the baseline. Update Codex after backup.' ;;
+    newer) echo 'Installed version exceeds the baseline; continue.' ;;
+    equal) echo 'Codex version matches the baseline.' ;;
+  esac
+)
+```
+
+Do not change the installed version automatically. Back up existing data before any upgrade.
+
+### ## 2. Back up and deploy the Codex home
+
+Run only after confirming that all relevant Codex and ChatGPT processes have stopped.
+
+The harness repository is the authoritative source of configuration, global agent policy, custom agent definitions and custom skills.
+
+For existing installations, create a complete verified backup before deploying the new configuration.
+
+Restore only persistent Codex data from the backup.
+
+For fresh installations, skip the backup and restore operations automatically.
+
+### Backup, deployment and persistent data restore
+
+```sh
+(
+  set -eu
+  umask 077
+
+  repository="https://github.com/michelemadonna/my-codex-config.git"
+  source_dir="${CODEX_HOME:-$HOME/.codex}"
+  backup_root="$HOME/.local/share/codex-backups"
+  backup_dir=""
+
+  printf 'Codex home: %s\n' "$source_dir"
+
+  if [ -L "$source_dir" ]; then
+    echo 'Symbolic-link Codex home. Resolve manually.' >&2
+    exit 1
+  fi
+
+  mkdir -p "$(dirname "$source_dir")"
+
+  parent=$(cd "$(dirname "$source_dir")" && pwd -P)
+  source_dir="$parent/$(basename "$source_dir")"
+  old_dir="${source_dir}_back"
+
+  if [ -e "$old_dir" ] || [ -L "$old_dir" ]; then
+    echo 'Temporary rollback directory already exists.' >&2
+    exit 1
+  fi
+
+  # Back up the existing Codex home.
+
+  if [ -d "$source_dir" ]; then
+    mkdir -p "$backup_root"
+    backup_root=$(cd "$backup_root" && pwd -P)
+
+    case "$backup_root/" in
+      "$source_dir/"*)
+        echo 'Backup destination is inside the source.' >&2
+        exit 1
+        ;;
+    esac
+
+    backup_dir=$(mktemp -d \
+      "$backup_root/codex-$(date +%Y%m%d-%H%M%S)-XXXXXX")
+
+    rsync -aH "$source_dir/" "$backup_dir/"
+
+    differences=$(rsync -aHnci --delete \
+      "$source_dir/" "$backup_dir/")
+
+    if [ -n "$differences" ]; then
+      printf 'Backup verification found differences:\n%s\n' \
+        "$differences" >&2
+      exit 1
+    fi
+
+    printf 'Verified backup: %s\n' "$backup_dir"
+    du -sh "$backup_dir"
+
+  elif [ -e "$source_dir" ]; then
+    echo 'Invalid Codex home.' >&2
+    exit 1
   else
-    actual="$(shasum -a 256 "$T/$name/archive.tar.gz" | awk '{print $1}')"
+    echo 'Fresh installation. Backup not required.'
   fi
-  test "$actual" = "$sha"
-  tar -xzf "$T/$name/archive.tar.gz" -C "$T/$name/extracted"
-  binary="$(find "$T/$name/extracted" -type f -name "$name" -print -quit)"
-  test -n "$binary"
-  install -m 755 "$binary" "$HOME/.local/bin/$name"
-}
-fetch rtk "https://github.com/rtk-ai/rtk/releases/download/v1.3.0/$R.tar.gz" "$RS" 1.3.0
-fetch bd "https://github.com/gastownhall/beads/releases/download/v1.4.0/$B.tar.gz" "$BS" 1.4.0
-hash -r
-rtk --version
-bd --version
-command -v rtk bd
-BASH
+
+  # Clone the harness configuration into staging.
+
+  stage_dir=$(mktemp -d "${source_dir}.deploy-XXXXXX")
+
+  git clone "$repository" "$stage_dir"
+
+  # Restore persistent Codex data.
+
+  if [ -n "$backup_dir" ]; then
+
+    for dir in \
+      sessions \
+      archived_sessions \
+      attachments \
+      generated_images \
+      memories \
+      memories_v2
+    do
+      if [ -d "$backup_dir/$dir" ]; then
+        mkdir -p "$stage_dir/$dir"
+        rsync -aH "$backup_dir/$dir/" "$stage_dir/$dir/"
+      fi
+    done
+
+    for file in \
+      history.jsonl \
+      session_index.jsonl \
+      auth.json
+    do
+      if [ -f "$backup_dir/$file" ]; then
+        cp -p "$backup_dir/$file" "$stage_dir/$file"
+        chmod 600 "$stage_dir/$file"
+      fi
+    done
+
+    # Restore SQLite databases, including committed WAL data.
+
+    python3 - "$backup_dir" "$stage_dir" <<'PY'
+import pathlib
+import sqlite3
+import sys
+from contextlib import closing
+
+source, target = map(pathlib.Path, sys.argv[1:])
+
+databases = (
+    "state_5.sqlite",
+    "thread_history_1.sqlite",
+    "turn_metadata_1.sqlite",
+    "memories_1.sqlite",
+    "memories_v2_1.sqlite",
+    "goals_1.sqlite",
+)
+
+for name in databases:
+    src = source / name
+    dst = target / name
+
+    if not src.is_file():
+        continue
+
+    if dst.exists():
+        raise RuntimeError(f"Unexpected existing database: {name}")
+
+    with closing(sqlite3.connect(
+        src.resolve().as_uri() + "?mode=ro",
+        uri=True,
+    )) as db:
+        with closing(sqlite3.connect(dst)) as restored:
+            db.backup(restored)
+
+            result = restored.execute(
+                "PRAGMA integrity_check"
+            ).fetchall()
+
+            if result != [("ok",)]:
+                raise RuntimeError(f"Invalid database: {name}")
+
+    dst.chmod(0o600)
+    print(f"Restored and verified: {name}")
+PY
+
+  fi
+
+  # Replace the existing Codex home.
+
+  if [ -d "$source_dir" ]; then
+    mv "$source_dir" "$old_dir"
+  fi
+
+  if ! mv "$stage_dir" "$source_dir"; then
+    if [ -d "$old_dir" ]; then
+      mv "$old_dir" "$source_dir"
+    fi
+    echo 'Deployment failed.' >&2
+    exit 1
+  fi
+
+  # Remove the temporary rollback directory.
+  # The verified complete backup remains available.
+
+  if [ -d "$old_dir" ]; then
+    rm -rf -- "$old_dir"
+  fi
+
+  printf '\nDeployed Codex home: %s\n' "$source_dir"
+
+  if [ -n "$backup_dir" ]; then
+    printf 'Retained complete backup: %s\n' "$backup_dir"
+  fi
+)
 ```
 
-Beads uses its own supported database backend. Validate `bd dolt status` after project initialization; do not install a separate Dolt executable unless deliberately selecting a backend that requires one.
+### Backup and restore policy
 
-## 7. Agent OS
+The complete backup includes hidden files, configuration, session data and symbolic links.
 
-```bash
-bash <<'BASH'
-set -euo pipefail
-A="${XDG_DATA_HOME:-$HOME/.local/share}/agent-os"
-REV=e892e61d322759165e7d9173e92c1010406c9f4d
-if [ ! -e "$A" ]; then
-  git clone https://github.com/buildermethods/agent-os.git "$A"
-  git -C "$A" checkout --detach "$REV"
+External symbolic-link targets are not copied. Back them up separately when required.
+
+The backup may contain authentication credentials and other sensitive data. Keep it private and do not commit it to version control.
+
+The deployed Codex home preserves the cloned Git repository, including its configuration, custom agent definitions and custom skills.
+
+Do not restore the following components from the previous installation:
+
+- Configuration files.
+- Global agent instructions.
+- Custom agent definitions.
+- Custom skills.
+- Hooks.
+- Plugins.
+- Caches and logs.
+
+These components are provided by the harness repository or regenerated by the individual tool installers.
+
+SQLite databases are restored using the SQLite backup API and validated before deployment.
+
+Credentials stored in the operating system credential store are not included in the filesystem backup. Sign in again if necessary.
+
+Keep credentials, session data, databases, memories, logs, caches and other runtime-generated data excluded from Git tracking.
+
+Verify authentication and session access after installation.
+
+## Runtime and package manager installation
+
+Install the following components together before installing Codex. npm provides npx, Bun provides bunx, and uv provides uvx. Use the block for your platform only.
+
+### Ubuntu 26.04
+
+```sh
+sudo apt install -y python3 python3-pip pipx nodejs npm unzip
+# Prefer APT when a package is available; otherwise use the official installer.
+if apt-cache show bun >/dev/null 2>&1; then
+  sudo apt install -y bun
+else
+  curl -fsSL https://bun.sh/install | bash
 fi
-test "$(git -C "$A" rev-parse HEAD)" = "$REV"
-test -z "$(git -C "$A" status --porcelain)"
-BASH
+if apt-cache show uv >/dev/null 2>&1; then
+  sudo apt install -y uv
+else
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+fi
 ```
 
-The five repository skills are Codex adapters, not verbatim upstream skills. They read the pinned upstream commands at invocation and adapt them to Codex modes, approved standards, Superpowers and Beads. Do not replace them with raw upstream commands.
+The Ubuntu catalog entries for Bun and uv could not be confirmed remotely; the package availability checks above select the appropriate method locally.
 
-## 8. Bootstrap native integrations
+### macOS (Homebrew)
 
-On a fresh configuration only, run the installers before deploying canonical files. Do not rerun setup commands over the deployed configuration simply to fix a diagnostic warning.
+```sh
+brew install python pipx node bun uv
+```
 
-```bash
-bash <<'BASH'
-set -euo pipefail
-codex plugin add superpowers@openai-curated-remote
-codex plugin marketplace add MemPalace/mempalace
-codex plugin add mempalace@mempalace
-codex plugin marketplace add mksglu/context-mode
-codex plugin add context-mode@context-mode
-serena setup codex
-semble install --agent codex --type mcp skill --yes
-bd setup codex --global
-codex plugin list | grep -iE '\binstalled\b' | grep -viE 'not installed|uninstalled'
+### macOS (MacPorts)
+
+```sh
+sudo port install python314 py314-pip pipx nodejs22 npm10 bun uv
+sudo port select --set python3 python314
+sudo port select --set pip3 pip314
+```
+
+Bun requires a supported macOS version and CPU. Homebrew may build packages from source on Intel when bottles are unavailable.
+
+### PATH and environment
+
+Keep platform package manager paths configured as documented by the package manager: `/usr/bin` on Ubuntu, `/usr/local/bin` on Intel Homebrew, `/opt/homebrew/bin` on Apple Silicon Homebrew, and `/opt/local/bin` on MacPorts.
+
+Add the following to the shell startup configuration only if not already configured (for Zsh, use `.zshenv` or the existing environment configuration; for Bash, use `.bashrc` or the existing login environment configuration):
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+If Bun was installed using its standalone installer, also include its binary directory (unless the installer already configured it):
+
+```sh
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+```
+
+For user-level npm global installations, use a writable prefix rather than sudo:
+
+```sh
+npm config set prefix "$HOME/.local"
+```
+
+Reload the shell configuration before continuing. Do not duplicate PATH entries or override an existing equivalent configuration.
+
+## Clean Codex home and restore persistent data
+
+Run before installing or upgrading Codex, with all Codex and ChatGPT processes that access this home stopped. For a fresh installation with no existing Codex home, skip this section. Reuse the verified complete backup created earlier; do not create another permanent backup. Keep the original backup private and intact.
+
+Restore only sessions, archived sessions, attachments, generated images, memories, history, session indexes, the listed SQLite databases and file-based authentication (`auth.json`). Do not restore harness configuration, agents, plugins, skills, hooks or caches. Credentials stored in the OS credential store are not included in the filesystem backup; sign in again if necessary. Do not copy credentials between users.
+
+Set `CODEX_BACKUP` to the exact verified backup directory printed by the earlier backup step. Do not select an arbitrary older backup. The following block uses SQLite's backup API to consolidate any WAL data from the complete backup, rather than copying only the main database file. Missing optional databases are skipped only when absent from both the original home and the backup.
+
+```sh
+(
+  set -eu
+  umask 077
+  home=${CODEX_HOME:-$HOME/.codex}
+  if [ -L "$home" ] || [ ! -d "$home" ]; then
+    echo 'Nonstandard Codex home; resolve manually before continuing.' >&2
+    exit 1
+  fi
+  home=$(cd "$home" && pwd -P)
+  : "${CODEX_BACKUP:?Set CODEX_BACKUP to the verified complete backup path}"
+  backup=$(cd "$CODEX_BACKUP" && pwd -P)
+  case "$backup/" in "$home/"*) echo 'Backup is inside Codex home.' >&2; exit 1 ;; esac
+  case "$home/" in "$backup/"*) echo 'Codex home is inside backup.' >&2; exit 1 ;; esac
+  differences=$(rsync -aHnci --delete "$home/" "$backup/")
+  if [ -n "$differences" ]; then
+    echo 'Backup differs from current home. Repeat the complete backup step.' >&2
+    exit 1
+  fi
+  stage=$(mktemp -d "${home}.restore-XXXXXX")
+  old="${home}_back"
+  if [ -e "$old" ] || [ -L "$old" ]; then
+    rmdir "$stage"
+    echo 'Temporary rollback path already exists. Stop.' >&2
+    exit 1
+  fi
+  for dir in sessions archived_sessions attachments generated_images memories memories_v2; do
+    if [ -d "$backup/$dir" ]; then
+      mkdir -p "$stage/$dir"
+      rsync -a --exclude='*conflicted*' --exclude='.DS_Store' "$backup/$dir/" "$stage/$dir/"
+    fi
+  done
+  for file in history.jsonl session_index.jsonl auth.json; do
+    if [ -f "$backup/$file" ]; then
+      cp -p "$backup/$file" "$stage/$file"
+      chmod 600 "$stage/$file"
+    fi
+  done
+  python3 - "$backup" "$stage" <<'PY'
+import pathlib
+import sqlite3
+import sys
+
+source, target = map(pathlib.Path, sys.argv[1:])
+for name in (
+    'state_5.sqlite', 'thread_history_1.sqlite',
+    'turn_metadata_1.sqlite', 'memories_1.sqlite',
+    'memories_v2_1.sqlite', 'goals_1.sqlite',
+):
+    src = source / name
+    if not src.is_file():
+        continue
+    dst = target / name
+    with sqlite3.connect(src.resolve().as_uri() + '?mode=ro', uri=True) as db:
+        with sqlite3.connect(dst) as restored:
+            db.backup(restored)
+            if restored.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
+                raise RuntimeError(f'Invalid database: {name}')
+    dst.chmod(0o600)
+    print(f'RESTORED: {name}')
+PY
+  mv "$home" "$old"
+  if ! mv "$stage" "$home"; then
+    mv "$old" "$home"
+    exit 1
+  fi
+  rm -rf -- "$old"
+  printf 'Restored Codex home: %s\nRetained complete backup: %s\n' "$home" "$backup"
+)
+```
+
+The temporary `_back` directory exists only during the directory swap. If preparation fails, the original home remains unchanged and the staging directory may be retained for inspection. After installation, verify login and session access before discarding the complete backup. This procedure does not migrate OS credential stores or external symbolic-link targets.
+
+## Codex installation
+
+Always install the latest stable upstream release, regardless of harness installation mode. Complete the backup before upgrading or replacing an existing installation. Use only one method.
+
+### Ubuntu
+
+Codex was not available in the configured APT repositories. Use the official npm package:
+
+```sh
+npm install -g @openai/codex@latest
+```
+
+### macOS (Homebrew)
+
+```sh
+brew install --cask codex
+```
+
+For an existing Homebrew installation, use `brew upgrade --cask codex`.
+
+### macOS (MacPorts)
+
+```sh
+sudo port install codex
+```
+
+For an existing MacPorts installation, use `sudo port upgrade codex` after refreshing the catalog.
+
+If a platform package lags behind the latest stable upstream release, use the official npm method instead. Do not install a second copy over an existing installation; migrate the old installation separately after backup.
+
+### Verification
+
+```sh
+codex --version
+```
+
+Compare with the latest stable release at https://github.com/openai/codex/releases.
+
+### References
+
+- https://packages.ubuntu.com/resolute/nodejs
+- https://packages.ubuntu.com/resolute/npm
+- https://packages.ubuntu.com/resolute/pipx
+- https://formulae.brew.sh/formula/bun
+- https://formulae.brew.sh/formula/uv
+- https://ports.macports.org/port/bun/
+- https://ports.macports.org/port/uv/
+- https://ports.macports.org/port/codex/
+- https://bun.sh/docs/installation
+- https://docs.astral.sh/uv/getting-started/installation/
+- https://github.com/openai/codex
+
+## Python runtime management
+
+Install the latest stable patch releases of Python 3.12 for MemPalace and Python 3.13 for the other Python-based harness tools, regardless of installation mode. Keep the platform Python installation unchanged. Use mise if already available; otherwise let uv manage the required interpreters.
+
+```sh
+if command -v mise >/dev/null 2>&1; then
+    mise install python@3.12 python@3.13
+    python_root="$HOME/.local/share/mise/installs/python"
+else
+    uv python install 3.12 3.13
+    python_root="$HOME/.local/share/uv/python"
+fi
+
+python_paths="$(find "$python_root" -type d -name bin -prune 2>/dev/null | paste -sd ':' -)"
+
+printf 'In your shell init insert :'
+printf 'export UV_PYTHON_SEARCH_PATH="%s"\n' "$python_paths"
+
+unset python_root python_paths
+```
+
+### Interpreter selection and PATH
+
+No additional PATH changes or global mise Python selection are required. When installing tools with uv, explicitly select the appropriate interpreter:
+
+- With mise: `--python "$(mise where python@VERSION)/bin/python"`.
+- Without mise: `--python VERSION`.
+
+Replace `VERSION` with `3.12` or `3.13` in both installation modes. Python patch releases are not pinned.
+
+## Harness tools installation
+
+Use the selected installation mode for each tool. Allow official installers and initialization commands to create their default configuration, hooks and integration files. Reconcile these files with the harness reference configuration after all tools have been installed.
+
+### RTK (Rust Token Killer)
+
+Use the official installer on Ubuntu, macOS Intel and Apple Silicon. It selects the platform-specific binary and verifies its SHA-256 checksum. No Rust toolchain is required.
+
+#### Environment configuration
+
+Before initialization, add the following variable to your persistent shell environment configuration and reload it (or export it in the current shell):
+
+```sh
+export RTK_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/rtk"
+```
+
+`RTK_HOME` identifies the configuration directory; do not add it to PATH. If using a custom RTK configuration directory, set this variable to the actual directory.
+
+#### Latest
+
+```sh
+(
+    set -e
+    curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/master/install.sh | sh
+)
+```
+
+#### Pinned
+
+Run from the repository root. Read the RTK version from `harness-tools-version.txt` (current baseline: 1.3.0).
+
+```sh
+(
+    set -e
+    version=$(awk -F '|' '$2 ~ /^[[:space:]]*RTK[[:space:]]*$/ {gsub(/[[:space:]]/, "", $3); print $3}' harness-tools-version.txt)
+    if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+        echo 'Invalid or missing RTK baseline.' >&2
+        exit 1
+    fi
+    curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/master/install.sh | RTK_VERSION="v$version" sh
+)
+```
+
+#### Initialization and history retention (both modes)
+
+After installing RTK using either mode, run:
+
+```sh
+(
+    set -e
+    : "${RTK_HOME:?Set RTK_HOME before initialization}"
+    rtk init --global --codex
+    case "$(uname -s)" in
+        Darwin)
+            sed -i '' 's/history_days = 90/history_days = 3650/' "$RTK_HOME/config.toml"
+            ;;
+        Linux)
+            sed -i 's/history_days = 90/history_days = 3650/' "$RTK_HOME/config.toml"
+            ;;
+    esac
+    rtk --version
+    rtk gain
+)
+```
+
+This changes the default history retention from 90 to 3650 days. If the generated configuration uses a different value or does not contain this setting, adjust it manually. No RTK database restoration is required.
+
+#### PATH and generated configuration
+
+The default installation directory is `~/.local/bin`, already covered by the PATH configuration above. No additional PATH changes are required. The installer supports `RTK_INSTALL_DIR` if a different destination is needed.
+
+Global initialization creates or updates `RTK.md`, `AGENTS.md` and `hooks.json` in the Codex home. Allow RTK to manage these files during installation. The expected hook in the final harness reference is:
+
+```json
+{
+  "matcher": "Bash",
+  "hooks": [
+    {
+      "command": "rtk hook codex",
+      "type": "command"
+    }
+  ]
+}
+```
+
+This entry belongs to the `PreToolUse` event. Preserve other tools' hooks when reconciling the final configuration. Restart Codex after initialization and review any hook trust prompts.
+
+#### References
+
+- https://github.com/rtk-ai/rtk
+- https://github.com/rtk-ai/rtk/blob/master/install.sh
+- https://github.com/rtk-ai/rtk/releases/tag/v1.3.0
+- https://github.com/rtk-ai/rtk/blob/develop/docs/guide/getting-started/supported-agents.md
+
+### Context7
+
+Context7 provides up-to-date library documentation and code examples through a remote MCP server authenticated via OAuth.
+
+Use the official setup CLI to configure the MCP server and generate the corresponding instructions in `AGENTS.md`.
+
+#### Latest
+
+```sh
+npx -y ctx7@latest setup --codex --mcp --oauth
+```
+
+#### Pinned
+
+```sh
+npx -y ctx7@0.13.5 setup --codex --mcp --oauth
+```
+
+The pinned version applies only to the setup CLI. The remote MCP server is managed and updated by Context7.
+
+#### Authentication and verification
+
+```sh
+codex mcp login context7
 codex mcp list
-BASH
 ```
 
-RTK and Context7 integration files are already provided by the repository. Do not run `rtk init -g`, `rtk init --codex --global` or `ctx7 setup` against the deployed configuration. Their generated artifacts were audited in isolated homes. Context7 uses OAuth, not an API key.
+Complete the OAuth authentication in the browser if required.
 
-## 9. Deploy canonical configuration
+#### Generated configuration
 
-Run from the repository root after installing the tools. Ensure `managed-integrations.json`, `scripts/deploy.sh`, the archived patch and all canonical configuration files are present and tracked in the intended revision. Close active Codex sessions before changing configuration.
+Allow the official installer to configure the MCP server and generate its integration instructions.
 
-```bash
-bash scripts/deploy.sh
-bash scripts/deploy.sh
-source "$HOME/.codex/environment.sh"
-bd setup codex --global --check
-bash "$HOME/.codex/scripts/sync-skills.sh" check
-codex mcp list
-codex plugin list | grep -iE '\binstalled\b' | grep -viE 'not installed|uninstalled'
+The reference `AGENTS.md` reserves a managed section using the following delimiters:
+
+```markdown
+<!-- context7 -->
+
+<!-- context7 -->
 ```
 
-Deployment deliberately overwrites repository-owned configuration, unlike the conflict-avoiding restore helper. It renders platform-specific paths, preserves relevant local desktop configuration and trust where applicable, verifies managed snapshots, backs up changed files and validates TOML, JSON and shell syntax. The second run must report zero changed files. The observed Linux run validated 43 files, seven profiles, 15 hooks and nine global skill files. Rollback behavior has not been fault-injection tested.
+Preserve both delimiters when applying the harness configuration. Context7-generated instructions belong between these markers.
 
-The generated `environment.sh` must be sourced where needed. Context Mode uses `$XDG_DATA_HOME/context-mode` with `~/.context-mode` as a compatibility symlink. Do not overwrite an existing real directory; reconcile its data first. Preserve existing Beads, Dolt and graph data even when standalone Dolt is not installed.
+Keep the `Context7 Integration Overrides` section outside the managed section to prevent installer updates from overwriting custom instructions.
 
-Managed Context7 and Beads blocks must remain byte-identical to their audited upstream snapshots. Custom workflow and memory rules belong outside the markers. RTK.md is upstream-owned; its AGENTS.md reference is rendered from the repository placeholder. The literal `rtk hook codex` and `bd codex-hook EVENT` commands are preserved. Do not regenerate these blocks during every deployment. Update the manifest intentionally when upgrading integrations.
+The overrides require the use of separate `version` and `language` parameters when supported by the active MCP tool schema.
 
-## 10. Configure external runtime state
+Do not install the native Context7 plugin alongside the directly configured MCP server.
 
-### Serena and RTK initialization
+#### PATH and environment
 
-```bash
-bash <<'BASH'
-set -euo pipefail
-source "$HOME/.codex/environment.sh"
-if [ ! -f "$SERENA_HOME/serena_config.yml" ]; then serena init; fi
-rtk ls "$HOME/.codex"
-rtk config --create
-rtk gain
-BASH
+No additional PATH entries or environment variables are required.
+
+#### References
+
+- https://github.com/upstash/context7
+- https://context7.com/docs
+
+### Serena
+
+Serena provides semantic code navigation, symbol-based retrieval and editing through a local MCP server.
+
+Install Serena using uv and Python 3.13, managed by mise when available or by uv otherwise.
+
+#### Environment configuration
+
+Before installing or initializing Serena, add the following variable to the persistent shell environment configuration:
+
+```sh
+export SERENA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/serena"
 ```
 
-On an existing RTK installation, skip `rtk config --create` if the configuration already exists. Obtain its actual path from `rtk config` (the `Config:` line). On Linux the observed config is `$XDG_CONFIG_HOME/rtk/config.toml`, while databases are in `$XDG_DATA_HOME/rtk`. On macOS the observed historical data location is `~/Library/Application Support/rtk`; inspect the actual configuration path rather than assuming it is the data directory.
+Reload the shell configuration before proceeding.
 
-Back up both generated configuration files privately before editing. Set the following existing top-level YAML keys in `$SERENA_HOME/serena_config.yml`, preserving all other settings and comments:
+#### Latest
+
+```sh
+if command -v mise >/dev/null 2>&1; then
+    uv tool install --upgrade \
+        --python "$(mise where python@3.13)/bin/python" \
+        serena-agent
+else
+    uv tool install --upgrade \
+        --python 3.13 \
+        serena-agent
+fi
+```
+
+#### Pinned
+
+```sh
+if command -v mise >/dev/null 2>&1; then
+    uv tool install \
+        --python "$(mise where python@3.13)/bin/python" \
+        "serena-agent==2.1.0"
+else
+    uv tool install \
+        --python 3.13 \
+        "serena-agent==2.1.0"
+fi
+```
+
+#### Initialization and configuration
+
+Initialize Serena and open its configuration file:
+
+```sh
+serena init
+serena config edit
+```
+
+Set the following properties in the generated YAML configuration, preserving all other settings:
 
 ```yaml
 language_backend: LSP
@@ -265,133 +765,1418 @@ web_dashboard_interface: browser
 web_dashboard_listen_address: 127.0.0.1
 ```
 
-In the existing RTK TOML `[tracking]` section, set `history_days = 3650` and retain `enabled = true`. Keep the separate `[retriever]` retention at its default 30 days. Do not replace the entire file. The Serena authentication secret must remain private; if exposed, stop Serena consumers and rotate it once, not at every deployment. Never print the complete YAML into logs or commit it.
+The web dashboard remains enabled but is accessible only through the local loopback interface and does not automatically open a browser window.
 
-The following repeatable block applies only these settings, preserves comments and validates the RTK semantic diff. It does not rotate secrets.
+#### Codex integration
+
+Run the official setup procedure:
+
+```sh
+serena setup codex
+```
+
+Allow Serena to generate its integration configuration.
+
+The harness reference MCP configuration uses the following settings:
+
+```toml
+[mcp_servers.serena]
+command = "~/.local/bin/serena"
+args = ["start-mcp-server", "--context=codex", "--project-from-cwd"]
+env_vars = ["SERENA_HOME", "UV_PYTHON_SEARCH_PATH"]
+```
+
+Preserve MCP servers registered by other harness tools.
+
+#### #### Hooks
+
+Serena hooks must be registered manually because `serena setup codex` only configures the MCP integration.
+
+The harness uses the following hooks:
+
+| Event | Hook | Matcher | Timeout |
+| --- | --- | --- | --- |
+| SessionStart | `activate` | `startup\\|resume` | 5s  |
+| SessionEnd | `cleanup` |     | 3s  |
+| PreToolUse | `plan-guard` | `^mcp__serena__` | 5s  |
+| UserPromptSubmit | `plan-context` |     | 5s  |
+
+These hooks provide project activation, session cleanup, and read-only enforcement during Codex plan mode.
+
+The `remind` and `reset` hooks are intentionally excluded. Tool selection is governed by the harness instructions in `AGENTS.md`.
+
+Ensure that `serena-hooks` is available on `PATH` and that `SERENA_HOME` is defined in the shell environment. Run the following command to register the hooks:
 
 ```bash
-bash <<'BASH'
-set -euo pipefail
-umask 077
-source "$HOME/.codex/environment.sh"
-export RTK_CONFIG="$(rtk config | sed -n 's/^Config: //p')"
-"$(uv python find 3.13)" - <<'PY'
-import os, re, shutil, tomllib
+python3 - <<'PY'
+import json
+import os
 from pathlib import Path
-from datetime import datetime
-s = Path(os.environ['SERENA_HOME']) / 'serena_config.yml'
-r = Path(os.environ['RTK_CONFIG'])
-for p in (s,r):
-    if not p.is_file() or p.is_symlink(): raise SystemExit(f'Invalid config: {p}')
-a,b = s.read_text(),r.read_text()
-settings = dict(language_backend='LSP', agent_interface='REPL', gui_log_window='false', web_dashboard='true', web_dashboard_open_on_launch='false', web_dashboard_interface='browser', web_dashboard_listen_address='127.0.0.1')
-for k,v in settings.items():
-    a,n = re.subn(rf'(?m)^{k}:[^\n]*$',f'{k}: {v}',a)
-    if n != 1: raise SystemExit(f'Unexpected setting: {k}')
-expected = tomllib.loads(b)
-expected['tracking']['history_days'] = 3650
-b,n = re.subn(r'(?m)^history_days[ \t]*=[ \t]*\d+[ \t]*$', 'history_days = 3650',b)
-if n != 1 or tomllib.loads(b) != expected: raise SystemExit('Unexpected RTK changes')
-backup = Path(os.environ['XDG_STATE_HOME']) / 'codex-backups' / datetime.now().strftime('runtime-config-%Y%m%d-%H%M%S-%f')
-backup.mkdir(parents=True,mode=0o700)
-for p in (s,r): shutil.copy2(p,backup/p.name)
-try:
-    for p,t in ((s,a),(r,b)):
-        p.write_text(t); p.chmod(0o600)
-except BaseException:
-    for p in (s,r): shutil.copy2(backup/p.name,p)
-    raise
-print(f'PASS: Runtime settings updated; backup: {backup}')
+
+path = Path(
+    os.environ.get("CODEX_HOME", Path.home() / ".codex")
+) / "hooks.json"
+
+config = json.loads(path.read_text()) if path.exists() else {}
+hooks = config.setdefault("hooks", {})
+
+entries = [
+    (
+        "SessionStart",
+        "startup|resume",
+        "activate",
+        "Activating Serena project",
+        5,
+    ),
+    (
+        "SessionEnd",
+        None,
+        "cleanup",
+        "Cleaning up Serena hook state",
+        3,
+    ),
+    (
+        "PreToolUse",
+        "^mcp__serena__",
+        "plan-guard",
+        "Checking Serena plan-mode permissions",
+        5,
+    ),
+    (
+        "UserPromptSubmit",
+        None,
+        "plan-context",
+        "Applying Serena plan context",
+        5,
+    ),
+]
+
+for event, matcher, action, message, timeout in entries:
+    entry = {
+        "hooks": [{
+            "type": "command",
+            "command": f"serena-hooks {action} --client=codex",
+            "statusMessage": message,
+            "timeout": timeout,
+        }]
+    }
+
+    if matcher is not None:
+        entry["matcher"] = matcher
+
+    event_hooks = hooks.setdefault(event, [])
+
+    if entry not in event_hooks:
+        event_hooks.append(entry)
+
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps(config, indent=2) + "\n")
+
+print(f"Serena hooks registered in {path}")
 PY
-rtk config | grep -A 2 '^\[tracking\]'
-rtk verify
-BASH
 ```
 
-The Linux baseline passed 151/151 RTK filter tests, database integrity checks and output recall. `rtk verify` reported the hook check as SKIP; this does not establish whether the native Codex hook runs. Verify the actual hook in Codex before declaring integration success.
+The script respects `CODEX_HOME`, preserves hooks
+registered by other harness tools, and does not duplicate
+identical hook definitions.
 
-### Serena language servers (optional prefetch)
+Restart Codex and use `/hooks` to review the registered
+hooks and their trust status.
 
-Serena 2.1.0 exposes 79 built-in server identifiers. Language servers are normally prepared on demand. Prefetch only the languages needed by your projects. The following 13 completed dependency preparation on the Linux baseline:
+Reference:
+https://github.com/oraios/serena/blob/main/docs/02-usage/030_clients.md
 
-```bash
-source "$HOME/.codex/environment.sh"
-serena download-ls-dependencies python java typescript cpp bash lua yaml toml json ansible html scss php
+#### References
+
+- https://github.com/oraios/serena
+- https://pypi.org/project/serena-agent/
+- https://oraios.github.io/serena/
+
+### Semble
+
+Semble provides semantic code search and related code discovery through a local CLI and MCP server.
+
+Install Semble using uv and Python 3.13, including the MCP optional dependencies.
+
+#### Environment configuration
+
+Before installing Semble, add the following variable to the persistent shell environment configuration:
+
+```sh
+export SEMBLE_CACHE_LOCATION="${XDG_CACHE_HOME:-$HOME/.cache}/semble"
 ```
 
-Seven additional servers failed due to missing external prerequisites. They are optional, not installation blockers:
+Reload the shell configuration before proceeding.
 
-| Server | Required remediation |
-|---|---|
-| rust | Install rust-analyzer for the selected Rust toolchain; with rustup use `rustup component add rust-analyzer`. |
-| go | Install a compatible pinned gopls release and expose it on PATH. |
-| swift | Install a Swift toolchain providing sourcekit-lsp. |
-| powershell | Install PowerShell 7+ (`pwsh`). |
-| terraform | Install Terraform CLI. |
-| csharp | Install .NET runtime 10.0 or a compatible higher version. |
-| ruby | Install matching Ruby development headers and build tools; retry `gem install ruby-lsp -v 0.26.8` in the configured user gem environment. |
+#### Latest
 
-Choose compatible toolchain versions for the host and project; these optional toolchains have not been pinned or installed by this guide. On Debian/Ubuntu the Ruby error specifically indicated missing ruby.h (typically ruby-dev or the matching versioned development package). On macOS use a Ruby installation with matching headers. Do not use sudo gem install as a workaround. Retry only the required server after resolving its prerequisite. Successful prefetch is not a functional LSP test.
+```sh
+if command -v mise >/dev/null 2>&1; then
+    uv tool install --upgrade \
+        --python "$(mise where python@3.13)/bin/python" \
+        "semble[mcp]"
+else
+    uv tool install --upgrade \
+        --python 3.13 \
+        "semble[mcp]"
+fi
+```
 
-## 11. Context7 OAuth and hook authorization
+#### Pinned
 
-The canonical configuration already declares `https://mcp.context7.com/mcp/oauth`. Do not register a duplicate server.
+```sh
+if command -v mise >/dev/null 2>&1; then
+    uv tool install \
+        --python "$(mise where python@3.13)/bin/python" \
+        "semble[mcp]==0.9.1"
+else
+    uv tool install \
+        --python 3.13 \
+        "semble[mcp]==0.9.1"
+fi
+```
 
-```bash
-codex mcp login context7
-codex mcp get context7
+#### Codex integration
+
+Run the official integration installer:
+
+```sh
+semble install --agent codex --type mcp instructions --yes
+```
+
+Allow Semble to generate its MCP configuration and usage instructions.
+
+Update the generated MCP configuration in `config.toml` to use the locally installed executable instead of uvx:
+
+```toml
+[mcp_servers.semble]
+command = "semble"
+env_vars = ["SEMBLE_CACHE_LOCATION"]
+
+[mcp_servers.semble.tools.search]
+approval_mode = "approve"
+
+[mcp_servers.semble.tools.find_related]
+approval_mode = "approve"
+```
+
+This ensures that Codex uses the same installed Semble version as the standalone CLI.
+
+Preserve MCP servers and instructions registered by other harness tools.
+
+#### Generated instructions
+
+The official installer generates a managed instruction block in `AGENTS.md`.
+
+The harness template reserves this block using the following delimiters:
+
+```markdown
+<!-- SEMBLE_START -->
+
+<!-- SEMBLE_END -->
+```
+
+Preserve both delimiters and the generated content between them.
+
+Do not edit, reformat or customize the generated block.
+
+The harness policies defined in `Generated Integration Boundaries`, `Code Intelligence` and `Context and Token Efficiency` take precedence over conflicting generated instructions.
+
+Preserve instruction blocks registered by other tools.
+
+#### Indexing
+
+No manual repository initialization is required.
+Semble indexes repositories on demand and maintains
+its own cache.
+
+#### Hooks
+
+No dedicated Codex hooks are required.
+
+#### PATH and environment
+
+No additional PATH entries are required when the uv
+tool binary directory is already available on PATH.
+
+#### Verification
+
+```sh
+uv tool list
 codex mcp list
 ```
 
-Complete browser authorization. If migrating an old API-key configuration, remove the obsolete credential from active configuration and revoke it through the Context7 dashboard after confirming OAuth. Never commit tokens. The Linux OAuth step remains pending.
+#### References
 
-Start Codex in a trusted test repository and inspect `/hooks`. Review and authorize the expected native hooks through Codex; do not copy old trust hashes or bypass sandbox permissions. Restart sessions after changing runtime configuration. Verify RTK by observing an actual Bash command rewrite and increased `rtk gain` statistics. The configured RTK hook must appear exactly once.
+- https://github.com/MinishLab/semble
+- https://github.com/MinishLab/semble/blob/main/docs/installation.md
+- https://pypi.org/project/semble/
 
-## 12. Profiles and agents
+### Code Review Graph
 
-| Profile | Main model | Effort |
-|---|---|---|
-| default | gpt-6-luna | low |
-| minimal | gpt-6-luna | low |
-| ultra-economy | gpt-6-luna | high |
-| economy | gpt-6.1-terra | high |
-| balanced | gpt-6.2-sol | high |
-| deep | gpt-6.2-sol | xhigh |
-| frontier | gpt-6.2-astra | high |
-| free | z-ai/glm-5.3:free | high |
+Code Review Graph provides structural code analysis,
+dependency graphs, change impact analysis, architecture
+discovery and regression risk assessment.
 
-The seven named profiles are repository files. Minimal disables agents and Superpowers; free disables agents and uses OpenRouter. Free remains unvalidated. Supply OPENROUTER_API_KEY privately only when using that provider. Enabled profiles use the canonical agent definitions:
+Install Code Review Graph using uv and Python 3.13,
+including the optional community detection dependencies.
 
-| Agent | Model | Effort | Sandbox |
-|---|---|---|---|
-| explorer | gpt-6-luna | medium | read-only |
-| executor | gpt-6-luna | high | workspace-write |
-| advanced_executor | gpt-6.1-terra | medium | workspace-write |
-| reviewer | gpt-6.2-sol | high | read-only |
-| reasoner | gpt-6.2-sol | xhigh | read-only |
-| deep_reasoner | gpt-6.2-astra | high | read-only |
-| offsec | gpt-6.2-sol | high | workspace-write (placeholder) |
+#### Environment configuration
 
-Use `codex --no-daemon -p economy` for embedded profile tests and normal daemon sessions for memory tests. Preserve the native multi_agent_v2 settings and agent permissions. The canonical configuration files take precedence over this descriptive table if intentionally updated.
+Before installing Code Review Graph, add the following
+variable to the persistent shell environment configuration:
 
-## 13. Initialize a project
+```sh
+export CRG_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/code-review-graph"
+```
 
-Follow [PROJECT-WORKFLOW.md](PROJECT-WORKFLOW.md) for detailed project workflows. Run from an existing project root; do not create an example application as part of global installation.
+Reload the shell configuration before proceeding.
 
-- Serena: automatic activation with `--project-from-cwd`; explicit project commands only when needed.
-- Semble: no separate initialization; search the project with `semble search "application entry point and tests" "$PWD" --content all --top-k 5 --max-snippet-lines 10 --format text`.
-- Code Review Graph: `code-review-graph build --repo "$PWD"`, then `code-review-graph status --repo "$PWD"`. Preserve the canonical MCP whitelist and `serve --auto-watch` configuration.
-- MemPalace: check `mempalace status` first. For a new project requiring memory, use `mempalace init . --embedding-model embeddinggemma --lang it,en --no-llm --yes --auto-mine`. Do not initialize over an existing palace. Restore existing palace and embedding configuration together. Project wings/rooms are organizational boundaries, not physical isolation.
-- Beads: for substantial persistent work only, use `bd init --init-if-missing --non-interactive --stealth --skip-agents --skip-hooks`, then `bd where`, `bd dolt status`, `bd status`, `bd prime`. Do not automatically enable remote synchronization or Git hooks.
-- Agent OS: create `agent-os/standards` only when needed; initialize `index.yml` to `{}` only if absent. Use the adapters to discover, approve and inject standards. Superpowers handles technical planning and TDD; Beads tracks durable tasks; MemPalace retains historical knowledge and decisions.
-- Context Mode, Context7 and RTK: no mandatory per-project initialization.
+`CRG_HOME` stores global application state. Repository
+graph databases remain project-specific.
 
-## 14. Acceptance and maintenance
+#### Latest
 
-Follow [TESTS.md](TESTS.md) and [VALIDATION.md](VALIDATION.md). Verify real tool calls, not merely an assistant claiming success. Use disposable test projects before production work.
+```sh
+if command -v mise >/dev/null 2>&1; then
+    uv tool install --upgrade \
+        --python "$(mise where python@3.13)/bin/python" \
+        "code-review-graph[communities]"
+else
+    uv tool install --upgrade \
+        --python 3.13 \
+        "code-review-graph[communities]"
+fi
+```
 
-Required acceptance: native hooks and RTK rewriting; Serena REPL and project activation; Semble search and related results; graph indexing and auto-watch without manual rebuild; Context7 versioned Spring Boot documentation using the actual tool schema; Context Mode execution, search and persistence; Superpowers/Agent OS/Beads responsibility boundaries; native agent delegation and permissions; MemPalace MP-01 through MP-07 (acquisition, recall in new sessions, ADR update, subagent recall, autonomous recall, anti-hallucination and restart persistence). Do not manually mine or seed answers during automatic memory tests.
+#### Pinned
 
-Monitoring is optional and outside core installation; see [CODEX-WATCH.md](CODEX-WATCH.md) and the existing monitoring tools. No Bun installation is required.
+```sh
+if command -v mise >/dev/null 2>&1; then
+    uv tool install \
+        --python "$(mise where python@3.13)/bin/python" \
+        "code-review-graph[communities]==2.4.0"
+else
+    uv tool install \
+        --python 3.13 \
+        "code-review-graph[communities]==2.4.0"
+fi
+```
 
-When upgrading, review release changes, regenerate upstream snapshots in an isolated home, compare managed blocks and skills, update the manifest deliberately, reassess the MemPalace patch, deploy twice and repeat acceptance tests. Keep secrets and local databases out of Git. Do not claim cross-platform validation until each target has been exercised.
+#### Codex integration
+
+Run the official integration installer from outside
+development repositories:
+
+```sh
+cd "$HOME"
+code-review-graph install --platform codex
+```
+
+Allow the installer to generate the MCP configuration,
+hooks, skills and integration instructions.
+
+Preserve the generated Code Review Graph skill.
+
+#### MCP configuration
+
+Replace the generated Code Review Graph MCP configuration
+in `config.toml` with:
+
+```toml
+[mcp_servers.code-review-graph]
+command = "code-review-graph"
+args = ["serve", "--auto-watch"]
+env_vars = ["CRG_HOME"]
+
+[mcp_servers.code-review-graph.env]
+CRG_TOOLS = "build_or_update_graph_tool,get_minimal_context_tool,get_impact_radius_tool,query_graph_tool,get_review_context_tool,list_graph_stats_tool,find_large_functions_tool,list_flows_tool,get_flow_tool,get_affected_flows_tool,list_communities_tool,get_community_tool,get_architecture_overview_tool,detect_changes_tool,refactor_tool,get_hub_nodes_tool,get_bridge_nodes_tool,traverse_graph_tool"
+```
+
+The harness exposes only the selected 18 MCP tools.
+
+Semantic code discovery and symbol navigation are
+primarily handled by Semble and Serena.
+
+The `--auto-watch` option enables automatic graph
+maintenance while the MCP server is running.
+
+Preserve MCP configurations registered by other tools.
+
+#### Hooks
+
+Keep the Code Review Graph `SessionStart` hook.
+
+Remove the generated `PostToolUse` graph update hook
+because automatic graph maintenance is handled by
+the MCP server's `--auto-watch` option.
+
+Run the following command:
+
+```sh
+python3 - <<'PY'
+import json
+import os
+from pathlib import Path
+
+path = Path(
+    os.environ.get("CODEX_HOME") or Path.home() / ".codex"
+) / "hooks.json"
+
+config = json.loads(path.read_text())
+hooks = config["hooks"]
+
+remaining = []
+
+for entry in hooks.get("PostToolUse", []):
+    entry["hooks"] = [
+        hook for hook in entry["hooks"]
+        if not (
+            "code-review-graph" in hook.get("command", "")
+            and "hook-update" in hook.get("command", "")
+        )
+    ]
+
+    if entry["hooks"]:
+        remaining.append(entry)
+
+if remaining:
+    hooks["PostToolUse"] = remaining
+else:
+    hooks.pop("PostToolUse", None)
+
+path.write_text(json.dumps(config, indent=2) + "\n")
+print(path.read_text())
+PY
+```
+
+The expected Code Review Graph `SessionStart` hook is:
+
+```json
+{
+  "matcher": "startup|resume",
+  "hooks": [
+    {
+      "type": "command",
+      "command": "cat | { if command -v code-review-graph >/dev/null 2>&1; then code-review-graph hook-status; else cat >/dev/null; fi; }",
+      "timeout": 10,
+      "statusMessage": "Checking code-review-graph status"
+    }
+  ]
+}
+```
+
+Preserve hooks registered by other harness tools.
+
+Restart Codex and review the registered hooks using
+`/hooks`.
+
+#### Repository indexing
+
+Do not build a graph during global harness installation.
+
+Initialize graphs only for relevant development
+repositories when required.
+
+Reuse existing graphs and allow automatic incremental
+maintenance while the MCP server is running.
+
+Do not perform redundant manual graph updates.
+
+#### PATH and environment
+
+No additional PATH entries are required when the uv
+tool binary directory is already available on PATH.
+
+#### Verification
+
+```sh
+code-review-graph --version
+codex mcp list
+```
+
+#### References
+
+- https://github.com/tirth8205/code-review-graph
+- https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md
+- https://github.com/tirth8205/code-review-graph/blob/main/docs/COMMANDS.md
+- https://pypi.org/project/code-review-graph/
+
+### Code Review Graph
+
+Code Review Graph provides structural code analysis,
+dependency graphs, change impact analysis, architecture
+discovery and regression risk assessment.
+
+Install Code Review Graph using uv and Python 3.13,
+including the optional community detection dependencies.
+
+#### Environment configuration
+
+Before installation, add the following variable to
+the persistent shell environment configuration:
+
+```sh
+export CRG_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/code-review-graph"
+```
+
+Reload the shell configuration before proceeding.
+
+Do not globally configure `CRG_DATA_DIR`, as repository
+graph databases must remain project-specific.
+
+#### Latest
+
+```sh
+if command -v mise >/dev/null 2>&1; then
+    uv tool install --upgrade \
+        --python "$(mise where python@3.13)/bin/python" \
+        "code-review-graph[communities]"
+else
+    uv tool install --upgrade \
+        --python 3.13 \
+        "code-review-graph[communities]"
+fi
+```
+
+#### Pinned
+
+```sh
+if command -v mise >/dev/null 2>&1; then
+    uv tool install \
+        --python "$(mise where python@3.13)/bin/python" \
+        "code-review-graph[communities]==2.4.0"
+else
+    uv tool install \
+        --python 3.13 \
+        "code-review-graph[communities]==2.4.0"
+fi
+```
+
+#### Codex integration
+
+Run the official integration installer from outside development repositories:
+
+```sh
+cd "$HOME"
+code-review-graph install --platform codex
+```
+
+Allow the installer to generate the MCP configuration, hooks, skills and integration instructions.
+
+Preserve the generated Code Review Graph skill.
+
+#### MCP configuration
+
+Replace the generated Code Review Graph MCP configuration in `${CODEX_HOME:-$HOME/.codex}/config.toml` with:
+
+```toml
+[mcp_servers.code-review-graph]
+command = "code-review-graph"
+args = ["serve", "--auto-watch"]
+env_vars = ["CRG_HOME"]
+
+[mcp_servers.code-review-graph.env]
+CRG_TOOLS = "build_or_update_graph_tool,get_minimal_context_tool,get_impact_radius_tool,query_graph_tool,get_review_context_tool,list_graph_stats_tool,find_large_functions_tool,list_flows_tool,get_flow_tool,get_affected_flows_tool,list_communities_tool,get_community_tool,get_architecture_overview_tool,detect_changes_tool,refactor_tool,get_hub_nodes_tool,get_bridge_nodes_tool,traverse_graph_tool"
+```
+
+The harness exposes only the selected 18 MCP tools. Semantic code discovery and symbol navigation are primarily handled by Semble and Serena.
+
+Code Review Graph is responsible for structural analysis, architecture, dependency relationships, change impact, execution flows and review context.
+
+The `--auto-watch` option enables automatic graph maintenance while the MCP server is running.
+
+Preserve MCP configurations registered by other tools.
+
+#### Hooks
+
+Keep the generated Code Review Graph `SessionStart` hook. Remove the generated `PostToolUse` graph update hook because automatic graph maintenance is handled by the MCP server's `--auto-watch` option.
+
+```sh
+python3 - <<'PY'
+import json
+import os
+from pathlib import Path
+
+path = Path(
+    os.environ.get("CODEX_HOME") or Path.home() / ".codex"
+) / "hooks.json"
+
+config = json.loads(path.read_text())
+hooks = config["hooks"]
+
+remaining = []
+
+for entry in hooks.get("PostToolUse", []):
+    entry["hooks"] = [
+        hook for hook in entry["hooks"]
+        if not (
+            "code-review-graph" in hook.get("command", "")
+            and "hook-update" in hook.get("command", "")
+        )
+    ]
+
+    if entry["hooks"]:
+        remaining.append(entry)
+
+if remaining:
+    hooks["PostToolUse"] = remaining
+else:
+    hooks.pop("PostToolUse", None)
+
+path.write_text(json.dumps(config, indent=2) + "\n")
+PY
+```
+
+The expected Code Review Graph `SessionStart` hook is:
+
+```json
+{
+  "matcher": "startup|resume",
+  "hooks": [
+    {
+      "type": "command",
+      "command": "cat | { if command -v code-review-graph >/dev/null 2>&1; then code-review-graph hook-status; else cat >/dev/null; fi; }",
+      "timeout": 10,
+      "statusMessage": "Checking code-review-graph status"
+    }
+  ]
+}
+```
+
+Preserve hooks registered by other harness tools.
+
+Do not register duplicate graph maintenance hooks.
+
+#### Generated instructions
+
+The official installer generates a managed instruction at the end of `AGENTS.md`.
+
+Do not edit, reformat or customize the generated block.
+
+The `Code Review Graph Integration Overrides` section in the harness template resolves conflicts between generated instructions and harness configuration.
+
+In particular:
+
+- Apply the graph workflow only when Code Review Graph
+  is selected according to its assigned responsibilities.
+- Use only MCP tools exposed by the active configuration.
+- Delegate semantic discovery and symbol navigation to
+  Semble and Serena.
+- Verify relevant implementation details against source.
+- Use automatic graph maintenance instead of
+  PostToolUse update hooks.
+
+Preserve instruction blocks registered by other tools.
+
+#### Repository indexing
+
+Do not build a graph during global harness installation.
+
+Initialize graphs only for relevant development repositories when required.
+
+Reuse existing graphs and allow automatic incremental maintenance while the MCP server is running.
+
+Do not perform redundant manual graph updates.
+
+#### PATH and environment
+
+No additional PATH entries are required when the uv tool binary directory is already available on PATH.
+
+#### Verification
+
+```sh
+code-review-graph --version
+codex mcp list
+```
+
+Restart Codex and review the registered hooks using `/hooks`.
+
+#### References
+
+- https://github.com/tirth8205/code-review-graph
+- https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md
+- https://github.com/tirth8205/code-review-graph/blob/main/docs/COMMANDS.md
+- https://pypi.org/project/code-review-graph/
+
+### Superpowers
+
+Superpowers provides the software development methodology used by the harness, including brainstorming, implementation planning, test-driven development, systematic debugging, code review and verification.
+
+Install Superpowers as a native Codex plugin using the official upstream marketplace.
+
+#### Environment configuration
+
+No additional environment variables, runtime dependencies or PATH entries are required.
+
+#### Latest
+
+Register the upstream Superpowers marketplace and install the native Codex plugin:
+
+```sh
+codex plugin marketplace add obra/superpowers
+codex plugin add superpowers@superpowers-dev
+```
+
+#### Pinned
+
+Register the upstream marketplace pinned to the reference release tag:
+
+```sh
+codex plugin marketplace add obra/superpowers --ref v7.1.0
+codex plugin add superpowers@superpowers-dev
+```
+
+Do not install Superpowers from multiple marketplaces at the same time.
+
+Do not remove the Git reference from a pinned marketplace configuration.
+
+#### Codex integration
+
+Preserve the plugin-provided skills, hooks and bootstrap instructions.
+
+Do not install duplicate copies of Superpowers skills in the global skills directory.
+
+Do not manually register hooks already managed by the plugin.
+
+Do not modify upstream skills, prompts, bootstrap instructions or plugin implementation files.
+
+All harness-specific behavior must be defined in the global `AGENTS.md` policy.
+
+#### Harness integration
+
+Superpowers owns the software development methodology. The global `AGENTS.md` policy governs workflow selection, task complexity, agent delegation, model selection and tool responsibilities.
+
+Apply Superpowers workflows proportionally to task complexity.
+
+Avoid unnecessary planning, brainstorming and subagent delegation for trivial changes.
+
+Do not reload Superpowers bootstrap instructions when already injected by the plugin.
+
+#### Agent OS integration
+
+Agent OS owns project standards, product context and functional specifications.
+
+Superpowers owns technical implementation planning and execution methodology.
+
+Reuse approved Agent OS specifications as the design input for Superpowers.
+
+Do not generate duplicate functional specifications.
+
+#### Beads integration
+
+Beads remains the authoritative persistent task state, including task dependencies, priorities and cross-session handoffs.
+
+Allow Superpowers to maintain its internal execution ledger, review packages and recovery artifacts. Do not duplicate complete task descriptions or maintain independent competing execution states.
+
+#### Agent orchestration
+
+Use the native Codex agents and specialized roles defined by the harness configuration.
+
+Respect the configured model, provider and reasoning effort assigned to each agent role.
+
+Use `executing-plans` when native subagent delegation is disabled or inline execution is explicitly requested.
+
+Do not introduce alternative orchestration mechanisms to bypass disabled native subagents.
+
+Preserve the independent reviews required by the selected Superpowers workflow.
+
+Do not perform duplicate reviews when an existing review satisfies the same scope and acceptance criteria.
+
+#### Git operations
+
+Superpowers workflows must respect the global `Git Operations` policy defined in `AGENTS.md`.
+
+Branch creation, worktrees, intermediate commits, final commits, merges and ordinary pushes are permitted by default unless explicitly restricted
+by the user.
+
+Preserve unrelated user changes and respect repository conventions.
+
+Destructive or irreversible Git operations require explicit user authorization.
+
+Avoid unnecessary Git operations for trivial tasks.
+
+#### Verification
+
+```sh
+codex plugin list
+codex plugin marketplace list
+```
+
+Verify that Superpowers is installed and enabled.
+
+For Pinned installations, verify that the installed plugin version matches the reference version and that the marketplace retains the configured Git reference.
+
+Restart Codex after installation.
+
+#### References
+
+- https://github.com/obra/superpowers
+- https://github.com/obra/superpowers/releases/tag/v7.1.0
+- https://developers.openai.com/codex/plugins
+
+### Context Mode
+
+Context Mode provides context window optimization, sandboxed execution, output indexing, selective retrieval and session context recovery.
+
+Install Context Mode as a native Codex plugin using the official upstream marketplace.
+
+#### Runtime requirements
+
+Context Mode 2.x requires Node.js 24.15.0 or later.
+
+```sh
+node --version
+```
+
+Upgrade Node.js if the installed version does not satisfy this requirement.
+
+```bash
+if command -v mise >/dev/null 2>&1; then
+    mise use -g node@24
+else
+    export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+
+    if [ ! -s "$NVM_DIR/nvm.sh" ]; then
+        curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+    fi
+
+    . "$NVM_DIR/nvm.sh"
+
+    nvm install 24
+    nvm alias default 24
+    nvm use 24
+fi
+
+node --version
+```
+
+#### Environment configuration
+
+Context Mode stores its local databases and persistent state in `~/.context-mode`.
+
+To keep application data outside the home directory root, create an XDG-compatible data directory and a symbolic link before installation.
+
+```sh
+context_mode_dir="${XDG_DATA_HOME:-$HOME/.local/share}/context-mode"
+
+mkdir -p "$context_mode_dir"
+
+if [ ! -e "$HOME/.context-mode" ] && \
+   [ ! -L "$HOME/.context-mode" ]; then
+    ln -s "$context_mode_dir" "$HOME/.context-mode"
+fi
+
+unset context_mode_dir
+```
+
+Do not overwrite existing directories or symbolic links.
+
+#### Latest
+
+```sh
+codex plugin marketplace add mksglu/context-mode
+codex plugin add context-mode@context-mode
+
+npm install -g context-mode@latest
+context-mode setup --agents codex
+```
+
+#### Pinned
+
+```sh
+codex plugin marketplace add mksglu/context-mode --ref v2.2.21
+codex plugin add context-mode@context-mode
+
+npm install -g context-mode@2.2.21
+context-mode setup --agents codex
+```
+
+Keep the plugin and the npm package on matching versions.
+
+Do not remove the Git reference from a pinned
+marketplace configuration.
+
+#### Codex integration
+
+The native plugin provides the MCP server, hooks and skills.
+
+The npm package provides the Context Mode CLI, including hook trust management and diagnostics.
+
+Run the official setup command after plugin installation and after plugin updates.
+
+Do not manually register duplicate MCP servers, hooks or skills.
+
+Do not modify plugin-managed implementation files.
+
+#### Harness integration
+
+Context Mode owns large-output processing,
+sandboxed execution, indexed context retrieval
+and session context recovery.
+
+RTK owns routine shell output compression.
+
+Serena, Semble and Code Review Graph remain
+responsible for their assigned code intelligence tasks.
+
+MemPalace remains responsible for durable
+cross-session knowledge.
+
+Do not duplicate equivalent indexing, retrieval
+or compression operations across tools.
+
+#### Verification
+
+```sh
+codex plugin list
+codex plugin marketplace list
+context-mode doctor
+```
+
+Restart Codex and verify that the plugin hooks
+are trusted using:
+
+```text
+/hooks
+```
+
+Run the Context Mode diagnostic skill:
+
+```text
+/ctx-doctor
+```
+
+For Pinned installations, verify that both the plugin
+and the npm package match the reference version.
+
+#### References
+
+- https://github.com/mksglu/context-mode
+- https://github.com/mksglu/context-mode/blob/main/docs/install/codex.md
+- https://github.com/mksglu/context-mode/releases/tag/v2.2.21
+- https://contextmode.ai/docs/engine/install
+
+### Beads
+
+Beads provides persistent task management, dependency tracking, prioritization and cross-session handoffs.
+
+Beads is the authoritative task state for the harness.
+
+Use the native CLI, Codex skill and native hooks. No additional MCP server is required.
+
+#### Environment configuration
+
+No additional environment variables are required. Ensure the selected installation method provides the `bd` executable on PATH.
+
+#### Latest
+
+##### macOS (Homebrew)
+
+```sh
+brew install beads
+```
+
+##### Linux and macOS (npm)
+
+```sh
+npm install -g @beads/bd@latest
+npm install -g @beads/bd@1.4.0 --allow-scripts=@beads/bd
+```
+
+#### Pinned
+
+Install the reference version using npm:
+
+```sh
+npm install -g @beads/bd@1.4.0
+npm install -g @beads/bd@latest --allow-scripts=@beads/bd
+```
+
+Use only one installation method.
+
+#### Codex integration
+
+Install the official global Codex integration:
+
+```sh
+bd setup codex --global
+bd setup codex --global --check
+```
+
+Allow Beads to generate its native Codex skill,
+global AGENTS.md instructions and hooks.
+
+Do not manually install duplicate skills or hooks.
+
+Do not configure an additional Beads MCP server.
+
+#### Generated instructions
+
+Preserve the Beads instruction delimiters provided
+by the harness AGENTS.md template.
+
+Allow the official installer to populate the managed
+instruction block.
+
+Do not modify the generated instructions.
+
+The harness policies governing task management,
+workflow selection, memory and agent orchestration
+take precedence over conflicting generated instructions.
+
+Preserve instruction blocks registered by other tools.
+
+#### Hooks
+
+Preserve the native Codex hooks generated by Beads.
+
+The expected hook events are:
+
+| Event | Command |
+| --- | --- |
+| SessionStart | bd codex-hook SessionStart |
+| UserPromptSubmit | bd codex-hook UserPromptSubmit |
+| PreCompact | bd codex-hook PreCompact |
+| PostCompact | bd codex-hook PostCompact |
+
+Preserve hooks registered by other harness tools.
+
+Do not register duplicate Beads hooks.
+
+#### Harness integration
+
+Beads owns persistent task state, dependencies,
+priorities and cross-session handoffs.
+
+Superpowers owns software development methodology,
+technical execution plans and internal review artifacts.
+
+Agent OS owns project standards, product context
+and functional specifications.
+
+MemPalace owns durable knowledge and historical memory.
+
+Allow Superpowers to maintain its internal execution
+ledger without introducing competing persistent
+task trackers.
+
+#### Repository initialization
+
+Do not initialize a Beads database during global
+harness installation.
+
+Initialize Beads only within development repositories
+when required.
+
+For local-only task tracking, use stealth mode:
+
+```sh
+bd init --stealth
+```
+
+For repositories that intentionally share Beads data,
+use the standard initialization:
+
+```sh
+bd init
+```
+
+Beads uses embedded Dolt storage by default.
+
+Do not initialize the same repository multiple times.
+
+#### Verification
+
+```sh
+bd version
+bd setup codex --global --check
+```
+
+Restart Codex and review the registered hooks using
+`/hooks`.
+
+For Pinned installations, verify that the installed
+version matches the reference version.
+
+#### References
+
+- https://github.com/gastownhall/beads
+- https://github.com/gastownhall/beads/releases/tag/v1.4.0
+- https://github.com/gastownhall/beads/blob/main/docs/getting-started/installation.md
+- https://github.com/gastownhall/beads/blob/main/docs/cli-reference/setup.md
+
+### ### Agent OS
+
+Agent OS provides project standards, product context
+and functional specifications.
+
+Superpowers remains responsible for technical planning
+and implementation methodology.
+
+#### Environment configuration
+
+Before installation, add the following variable to
+the persistent shell environment configuration:
+
+```sh
+export AGENT_OS_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/agent-os"
+```
+
+Reload the shell configuration before proceeding.
+
+#### Latest
+
+```sh
+cd "$HOME"
+
+mkdir -p "$(dirname "$AGENT_OS_HOME")"
+
+git clone --depth 1 \
+    https://github.com/buildermethods/agent-os.git \
+    "$AGENT_OS_HOME"
+```
+
+#### Pinned
+
+```sh
+cd "$HOME"
+
+mkdir -p "$(dirname "$AGENT_OS_HOME")"
+
+git init "$AGENT_OS_HOME"
+
+git -C "$AGENT_OS_HOME" remote add origin \
+    https://github.com/buildermethods/agent-os.git
+
+git -C "$AGENT_OS_HOME" fetch --depth 1 origin \
+    e892e61d322759165e7d9173e92c1010406c9f4d
+
+git -C "$AGENT_OS_HOME" checkout --detach FETCH_HEAD
+```
+
+Do not overwrite an existing Agent OS installation.
+
+#### Verification
+
+```sh
+git -C "$AGENT_OS_HOME" rev-parse HEAD
+```
+
+For Pinned installations, verify that the checked-out
+commit matches the reference commit.
+
+#### Harness integration
+
+Agent OS owns project standards, product context
+and functional specifications.
+
+Superpowers owns technical implementation plans
+and software development methodology.
+
+Beads owns persistent task state and dependencies.
+
+Do not generate duplicate specifications or
+maintain competing task trackers.
+
+Load only the project standards relevant to
+the current task.
+
+No additional MCP servers, hooks or PATH entries
+are required.
+
+#### References
+
+- https://github.com/buildermethods/agent-os
+- https://buildermethods.com/agent-os
+
+### MemPalace
+
+MemPalace provides durable local memory, semantic recall, historical knowledge retrieval and conversation retention.
+
+Install the Python package using uv and the official native Codex plugin.
+
+Use Python 3.12 and the lightweight MCP interface.
+
+#### Environment configuration
+
+Before installation, add the following variable to the persistent shell environment configuration:
+
+```sh
+export MEMPALACE_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/mempalace"
+```
+
+Reload the shell configuration before proceeding.
+
+The palace data directory defaults to:
+
+`${MEMPALACE_CONFIG_DIR}/palace`
+
+Existing legacy installations may store configuration and palace data under `$HOME/.mempalace`.
+
+Preserve existing palace data when migrating from a previous installation.
+
+No additional PATH entries or symbolic links are required.
+
+#### Latest
+
+Install the latest stable Python package:
+
+```sh
+if command -v mise >/dev/null 2>&1; then
+    uv tool install --upgrade \
+        --python "$(mise where python@3.12)/bin/python" \
+        mempalace
+else
+    uv tool install --upgrade \
+        --python 3.12 \
+        mempalace
+fi
+```
+
+Install the official Codex plugin:
+
+```sh
+codex plugin marketplace add MemPalace/mempalace
+codex plugin add mempalace@mempalace
+```
+
+#### Pinned
+
+Install the reference Python package:
+
+```sh
+if command -v mise >/dev/null 2>&1; then
+    uv tool install \
+        --python "$(mise where python@3.12)/bin/python" \
+        "mempalace==3.12.0"
+else
+    uv tool install \
+        --python 3.12 \
+        "mempalace==3.12.0"
+fi
+```
+
+Install the official Codex plugin using the
+reference release tag:
+
+```sh
+codex plugin marketplace add MemPalace/mempalace --ref v3.12.0
+codex plugin add mempalace@mempalace
+```
+
+##### Apply the required Codex checkpoint fix
+
+MemPalace 3.12.0 requires the checkpoint fix associated with upstream PR #3001.
+
+The fix addresses Codex rollouts containing response-item messages without canonical conversation events.
+
+Apply the exact reference commit to the installed Python package without replacing the stable release with the upstream development branch.
+
+```sh
+(
+    set -eu
+
+    python="$(uv tool dir)/mempalace/bin/python"
+
+    package_root="$("$python" -c \
+        'import pathlib, mempalace; print(pathlib.Path(mempalace.__file__).resolve().parent.parent)')"
+
+    patch_file="$(mktemp)"
+    trap 'rm -f "$patch_file"' EXIT
+
+    curl -fsSL \
+        "https://github.com/MemPalace/mempalace/commit/8e7f6ead3975200597dbe551f751ad57bff2e98a.patch" \
+        -o "$patch_file"
+
+    cd "$package_root"
+
+    if git apply --reverse --check \
+        --include='mempalace/*' "$patch_file" 2>/dev/null
+    then
+        echo 'MemPalace patch already applied.'
+    else
+        git apply --check \
+            --include='mempalace/*' "$patch_file"
+
+        git apply \
+            --include='mempalace/*' "$patch_file"
+
+        echo 'MemPalace patch applied successfully.'
+    fi
+
+    git apply --reverse --check \
+        --include='mempalace/*' "$patch_file"
+
+    mempalace --version
+)
+```
+
+Apply only changes affecting the installed MemPalace
+Python package. Exclude upstream test files and other
+repository-only artifacts.
+
+The patch must pass the applicability check before
+any installed source files are modified.
+
+Reapply the patch after reinstalling the pinned
+Python package.
+
+Do not apply this patch automatically in Latest mode.
+Newer releases may already contain the fix or require
+a different implementation.
+
+Reference:
+
+- https://github.com/MemPalace/mempalace/pull/3001
+- https://github.com/MemPalace/mempalace/commit/8e7f6ead3975200597dbe551f751ad57bff2e98a
+
+#### Codex integration
+
+Preserve the native plugin skills and lifecycle hooks.
+
+Use the lightweight MCP server instead of the full
+MCP server to reduce context overhead.
+
+The lightweight MCP executable is:
+
+```sh
+mempalace-light-mcp
+```
+
+The desired standalone MCP configuration is:
+
+```toml
+[mcp_servers.mempalace]
+command = "mempalace-light-mcp"
+env_vars = ["MEMPALACE_CONFIG_DIR"]
+```
+
+Ensure that the full MCP server registered by the
+plugin is not active alongside the lightweight server.
+
+Do not modify plugin-managed files or register
+duplicate MCP servers.
+
+Verify the plugin configuration before applying
+the standalone MCP configuration.
+
+The lightweight server exposes three tools:
+
+- `palace_query`
+- `palace_exec`
+- `palace_coordinate`
+
+#### Hooks
+
+Preserve the lifecycle hooks provided by the
+native Codex plugin.
+
+Do not register duplicate hooks for conversation
+mining, session recall or context compaction.
+
+Inspect the active hooks before adding any missing
+integration manually.
+
+#### Skills
+
+Preserve the official plugin skills:
+
+- `mempalace`
+- `mempalace-recall`
+- `mempalace-task`
+
+Do not install duplicate copies of these skills.
+
+The MemPalace task workflow must not replace
+Beads task management or native Codex agent
+orchestration.
+
+#### Harness integration
+
+MemPalace owns durable historical knowledge,
+conversation retention and semantic memory retrieval.
+
+Native Codex memory remains enabled.
+
+Context Mode owns context window optimization
+and session context recovery.
+
+Beads owns persistent task state, dependencies,
+priorities and cross-session handoffs.
+
+Agent OS owns project standards, product context
+and functional specifications.
+
+Superpowers owns software development methodology,
+technical planning and implementation workflows.
+
+Do not use MemPalace as a competing task tracker
+or agent orchestration system.
+
+Avoid unnecessary memory queries and duplicate
+memory writes.
+
+Retrieve historical context only when relevant
+to the current task.
+
+#### Project initialization
+
+Do not initialize or mine arbitrary development
+repositories during global harness installation.
+
+Initialize MemPalace when required by a project,
+using the official initialization workflow:
+
+```sh
+mempalace init .
+```
+
+Alternatively, invoke the native plugin skill
+from the project directory:
+
+```text
+$mempalace:mempalace init
+```
+
+Reuse existing palace data and project wings.
+
+Do not create duplicate memory stores.
+
+#### Verification
+
+```sh
+mempalace --version
+codex plugin list
+codex plugin marketplace list
+codex mcp list
+cat "${CODEX_HOME:-$HOME/.codex}/hooks.json"
+```
+
+Restart Codex and inspect the active integrations:
+
+```text
+/hooks
+/skills
+/mcp
+```
+
+Verify that:
+
+- The official MemPalace plugin is enabled.
+- The lightweight MCP server is available.
+- The full MCP server is not active.
+- All three lightweight MCP tools are available.
+- No duplicate lifecycle hooks are registered.
+- Native Codex memory remains enabled.
+
+For Pinned installations, verify the Python package
+version, marketplace reference and required patch.
+
+#### References
+
+- https://github.com/MemPalace/mempalace
+- https://github.com/MemPalace/mempalace/releases
+- https://github.com/MemPalace/mempalace/pull/3001
+- https://github.com/MemPalace/mempalace/tree/main/.codex-plugin
+- https://pypi.org/project/mempalace/

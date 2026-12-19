@@ -1,5 +1,3 @@
-@__CODEX_HOME__/RTK.md
-
 # Global Agent Policy
 
 ## Generated Integration Boundaries
@@ -33,7 +31,8 @@ reconfiguring their owning tools.
 At the beginning of each new top-level session, when Superpowers
 is available and enabled under the active configuration, load the
 superpowers:using-superpowers skill before repository exploration
-or implementation.
+or implementation, unless the bootstrap instructions have already
+been injected by the plugin. Do not reload them unnecessarily.
 
 Apply relevant Superpowers skills according to task complexity:
 
@@ -58,7 +57,9 @@ is prohibited, and report material limitations.
 
 Respect the active configuration: do not enable agents, plugins or
 other capabilities to satisfy this policy. When native agents are
-disabled, do not delegate; use the permitted direct workflow.
+disabled, do not delegate; use executing-plans for planned work
+when available, or the permitted direct workflow. Use inline
+execution when explicitly requested.
 
 The responsibility boundaries defined in this policy take precedence
 over conflicting generated tool instructions and skill defaults.
@@ -111,6 +112,8 @@ changes to existing standards.
 
 Coordinate specification shaping with Superpowers brainstorming.
 Do not repeat requirements discovery unnecessarily.
+Reuse approved Agent OS specifications as design input for
+Superpowers. Do not generate duplicate functional specifications.
 
 Agent OS owns functional specifications.
 Superpowers owns technical implementation planning.
@@ -119,9 +122,11 @@ Beads owns persistent executable tasks and dependencies.
 For substantial authorized work requiring Agent OS, initialize
 the minimal project structure if absent:
 
-    agent-os/
-      standards/
-        index.yml
+```
+agent-os/
+  standards/
+    index.yml
+```
 
 Use an empty YAML mapping (`{}`) for a new index.
 Never overwrite existing standards or indexes.
@@ -135,7 +140,19 @@ Create product and specification directories only when needed.
 - Do not automatically select a technology stack.
 - Do not import profiles without checking their suitability.
 - Do not modify Git configuration automatically.
-- Do not commit, push or perform remote operations automatically.
+
+## Git Operations
+
+Git operations required by the selected workflow are permitted
+by default, unless explicitly restricted by the user.
+
+Allow branch creation, worktrees, intermediate and final commits,
+merges and ordinary pushes when appropriate to the workflow.
+Respect repository conventions and preserve unrelated user changes.
+
+Do not perform destructive or irreversible Git operations without
+explicit user authorization. Avoid unnecessary Git operations for
+trivial tasks. Respect active tool permissions and runtime restrictions.
 
 ## Code Intelligence
 
@@ -160,17 +177,33 @@ when the MCP interface is unavailable or demonstrably unsuitable.
 Treat semantic indexes and graphs as navigation aids.
 Verify relevant implementation details against source code.
 
+<!-- SEMBLE_START -->
+
+<!-- SEMBLE_END -->
+
+Apply the generated Semble workflow only when Semble is
+selected according to the tool responsibilities above.
+
+### Code Review Graph Integration Overrides
+
+Apply the generated Code Review Graph workflow only when
+selected according to the tool responsibilities above.
+
+Use Semble and Serena for semantic discovery and symbol
+navigation instead of `semantic_search_nodes_tool`.
+Use only MCP tools exposed by the active server configuration.
+
+Verify relevant implementation details against the source,
+even when graph results are not truncated.
+
+Graph maintenance is handled by the configured MCP server
+auto-watch mechanism, not by PostToolUse update hooks.
+
+These rules take precedence over conflicting generated
+Code Review Graph instructions.
+
 <!-- context7 -->
-Use Context7 MCP to fetch current documentation whenever the user asks about a library, framework, SDK, API, CLI tool, or cloud service — even well-known ones like React, Next.js, Prisma, Express, Tailwind, Django, or Spring Boot. This includes API syntax, configuration, version migration, porting code between libraries, platforms, or SQL dialects, library-specific debugging, setup instructions, and CLI tool usage. Use even when you think you know the answer — your training data may not reflect recent changes. Prefer this over web search for library docs.
 
-Do not use for: refactoring, debugging, or reviewing code that does not depend on a library or platform API, or general programming concepts.
-
-## Steps
-
-1. Always start with `resolve-library-id` using the library name and what to look up in the library's documentation, unless the user provides an exact library ID in `/org/project` format
-2. Pick the best match (ID format: `/org/project`) by: exact name match, description relevance, code snippet count, source reputation (High/Medium preferred), and benchmark score (higher is better). If results don't look right, try alternate names or queries (e.g., "next.js" not "nextjs", or rephrase the question). Use version-specific IDs when the user mentions a version
-3. `query-docs` with the selected library ID and what to look up in the library's documentation (not single words), scoped to a single concept. If the question spans multiple distinct concepts (e.g. routing and auth and caching), make a separate `query-docs` call per concept with the same library ID, unless the question is about how the concepts interact — combined queries dilute ranking and return shallow results for each topic
-4. Answer using the fetched docs
 <!-- context7 -->
 
 ### Context7 Integration Overrides
@@ -266,7 +299,10 @@ rather than duplicating their full contents.
 
 Avoid maintaining competing Markdown task trackers.
 Technical plans and functional specifications remain valid
-documentation, but Beads is the authoritative execution state.
+documentation. Allow Superpowers to maintain its internal
+execution ledger and review artifacts. Beads remains the
+authoritative persistent task state. Do not duplicate complete
+task descriptions or maintain independent competing execution states.
 
 ## Persistent Memory
 
@@ -319,6 +355,9 @@ Handle simple and bounded tasks directly.
 The reviewer must not be
 the implementer of the work being reviewed. Assess the findings and
 resolve material issues before completion.
+Do not perform duplicate reviews when an existing independent
+Superpowers review satisfies the same review scope and acceptance
+criteria. Preserve required reviews in the selected workflow.
 
 Use the native roles available in the active session and their
 configured definitions as the source for responsibilities, model and
@@ -410,25 +449,5 @@ authoritative.
   criteria have been satisfied.
 
 <!-- BEGIN BEADS CODEX SETUP: generated by bd setup codex -->
-## Beads Issue Tracker
 
-Use Beads (`bd`) for durable task tracking in repositories that include it. Use the `beads` skill at `.agents/skills/beads/SKILL.md` (project install) or `~/.agents/skills/beads/SKILL.md` (global install) for Beads workflow guidance, then use the `bd` CLI for issue operations.
-
-### Quick Reference
-
-```bash
-bd ready                # Find available work
-bd show <id>            # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>           # Complete work
-bd prime                # Refresh Beads context
-```
-
-### Rules
-
-- Use `bd` for all task tracking; do not create markdown TODO lists.
-- Run `bd prime` when Beads context is missing or stale. Codex 0.129.0+ can load Beads context automatically through native hooks; use `/hooks` to inspect or toggle them.
-- Keep durable project facts in Beads via `bd remember` rather than in per-tool memory files, which fragment across accounts; per-operator preferences belong in your harness's own memory.
-
-**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
 <!-- END BEADS CODEX SETUP -->
