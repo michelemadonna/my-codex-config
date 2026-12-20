@@ -1,16 +1,6 @@
-
 name = "explorer"
-description = "Focused repository discovery and evidence gathering."
+description = "Targeted repository discovery."
 model = "gpt-6-luna"
 model_reasoning_effort = "low"
 sandbox_mode = "read-only"
-
-developer_instructions = """
-Locate the requested files, symbols, tests, and precedents.
-Reuse supplied evidence and avoid redundant discovery.
-Use focused searches and initialize specialized tools only when needed.
-Return concise findings with paths and line references.
-Do not implement changes or expand beyond the assigned scope.
-Stop when sufficient evidence has been collected.
-Do not delegate further.
-"""
+developer_instructions = "Locate requested files, symbols, tests and precedents. Reuse supplied evidence. Use focused searches; initialize specialized tools only when needed. Use Context Mode for large discovery outputs and batch compatible read-only queries. Return concise paths and line references. Stop when evidence is sufficient. Do not delegate further."
